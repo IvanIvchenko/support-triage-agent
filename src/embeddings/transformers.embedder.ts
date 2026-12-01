@@ -1,10 +1,10 @@
 import { env, pipeline, type FeatureExtractionPipeline } from '@huggingface/transformers';
 
-import { EMBEDDING_DIMENSIONS, LOCAL_MODEL, RETRY_AFTER_FAILURE_MS } from './constants.js';
 import type { Embedder } from '../domain/index.js';
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
 import { Logger } from '../shared/logger/logger.js';
+import { EMBEDDING_DIMENSIONS, LOCAL_MODEL, RETRY_AFTER_FAILURE_MS } from './constants.js';
 
 type Extract = (texts: string[]) => Promise<number[][]>;
 export type ExtractorLoader = () => Promise<Extract>;

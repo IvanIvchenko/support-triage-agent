@@ -1,5 +1,5 @@
-import { EMBEDDING_DIMENSIONS } from './constants.js';
 import { tokenize, type Embedder } from '../domain/index.js';
+import { EMBEDDING_DIMENSIONS } from './constants.js';
 
 function hash(word: string): number {
   let value = 0x811c9dc5;

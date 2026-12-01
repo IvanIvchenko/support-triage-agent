@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { checkReply } from '../guardrails/output.util.js';
 import { ORDER_ID_EXAMPLE, ORDER_ID_PATTERN, ORDER_ID_PREFIX } from './constants.js';
 import { orderIdsIn, withoutOrderIds } from './order.js';
-import { checkReply } from '../guardrails/output.util.js';
 
 describe('order id format', () => {
   it('accepts 4 to 8 digits after the prefix, and nothing else', () => {

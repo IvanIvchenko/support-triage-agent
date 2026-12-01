@@ -1,5 +1,5 @@
-import type { AuditRepository } from './audit.repository.js';
 import type { AuditTrail, Result } from '../domain/index.js';
+import type { AuditRepository } from './audit.repository.js';
 
 export class AuditService implements AuditTrail {
   public constructor(private readonly repository: AuditRepository) {}

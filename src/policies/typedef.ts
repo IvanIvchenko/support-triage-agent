@@ -1,5 +1,5 @@
-import type { SETTING_KEYS } from './constants.js';
 import type { Order } from '../domain/index.js';
+import type { SETTING_KEYS } from './constants.js';
 
 export interface SettingRow {
   key: string;

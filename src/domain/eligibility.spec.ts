@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { NOW, policyConfig as policy } from '../../test/support/fixtures.js';
 import { checkRefundEligibility } from './index.js';
 import type { Order } from './index.js';
-import { NOW, policyConfig as policy } from '../../test/support/fixtures.js';
 
 const order = (o: Partial<Order> = {}): Order => ({
   orderId: 'ORD-1',

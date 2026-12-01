@@ -2,6 +2,15 @@ import { randomUUID } from 'node:crypto';
 
 import { Command } from '@langchain/langgraph';
 
+import {
+  reviewableEscalation,
+  type Result,
+  type ResumedReview,
+  type ReviewAnswer,
+  type ReviewRecord,
+} from '../domain/index.js';
+import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
+import { ErrorCodes } from '../shared/errors/error-codes.js';
 import { buildGraph, buildReviewGraph } from './agent.graph.js';
 import { STEP } from './constants.js';
 import { ApplyReviewNode } from './nodes/apply-review.node.js';
@@ -18,15 +27,6 @@ import { LoadPoliciesNode } from './nodes/load-policies.node.js';
 import { ScanInjectionNode } from './nodes/scan-injection.node.js';
 import { ValidateNode } from './nodes/validate.node.js';
 import type { AgentState, AgentDeps, RunOptions } from './typedef.js';
-import {
-  reviewableEscalation,
-  type Result,
-  type ResumedReview,
-  type ReviewAnswer,
-  type ReviewRecord,
-} from '../domain/index.js';
-import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
-import { ErrorCodes } from '../shared/errors/error-codes.js';
 
 type ThreadConfig = { configurable: { thread_id: string } };
 

@@ -1,13 +1,13 @@
 import { Controller, Get, HttpCode, Inject, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiParam, ApiTags } from '@nestjs/swagger';
 
-import { ApprovalsService } from './approvals.service.js';
-import { ReviewTokenGuard } from './review-token.guard.js';
-import { pendingReviewsResponseSchema, reviewResponseSchema } from './typedef.js';
 import { resultSchema, reviewAnswerSchema, type ReviewAnswer } from '../domain/index.js';
 import { ZodBody } from '../shared/decorators/zod-body.decorator.js';
 import { HttpStatus } from '../shared/http-status.js';
 import { ApiErrorResponses, ApiZodBody, ApiZodResponse } from '../shared/openapi/api-zod.decorator.js';
+import { ApprovalsService } from './approvals.service.js';
+import { ReviewTokenGuard } from './review-token.guard.js';
+import { pendingReviewsResponseSchema, reviewResponseSchema } from './typedef.js';
 
 const ReviewIdParam = () => ApiParam({ name: 'id', type: String, description: 'The review id' });
 

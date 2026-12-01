@@ -1,6 +1,6 @@
-import type { AgentState } from './typedef.js';
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
+import type { AgentState } from './typedef.js';
 
 export type WithFields<K extends keyof AgentState> = AgentState & { [P in K]-?: NonNullable<AgentState[P]> };
 

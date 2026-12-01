@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 
-import type { PolicyIndexRepository } from './policy-index.repository.js';
 import {
   fuseRankings,
   keywordRanking,
@@ -14,6 +13,7 @@ import {
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
 import { Logger } from '../shared/logger/logger.js';
+import type { PolicyIndexRepository } from './policy-index.repository.js';
 
 const documentOf = (rule: PolicyRule) => `${rule.title}. ${rule.text}`;
 

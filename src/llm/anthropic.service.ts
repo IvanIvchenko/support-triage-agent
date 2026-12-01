@@ -1,5 +1,12 @@
 import Anthropic from '@anthropic-ai/sdk';
 
+import type { ConfigService } from '../config/config.service.js';
+import { classificationSchema, type Classification, type ReplyContext, type Ticket } from '../domain/index.js';
+import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
+import { ErrorCodes } from '../shared/errors/error-codes.js';
+import { Logger } from '../shared/logger/logger.js';
+import { summarizeError } from '../shared/utils/error-summary.util.js';
+import { withRetry } from '../shared/utils/retry.util.js';
 import { CLASSIFY_MAX_TOKENS, REPLY_MAX_TOKENS } from './constants.js';
 import {
   CLASSIFY_SYSTEM,
@@ -10,13 +17,6 @@ import {
 } from './llm.prompts.js';
 import { isRetryableLlmError } from './retryable.util.js';
 import type { LLM, LlmCall } from './typedef.js';
-import type { ConfigService } from '../config/config.service.js';
-import { classificationSchema, type Classification, type ReplyContext, type Ticket } from '../domain/index.js';
-import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
-import { ErrorCodes } from '../shared/errors/error-codes.js';
-import { Logger } from '../shared/logger/logger.js';
-import { summarizeError } from '../shared/utils/error-summary.util.js';
-import { withRetry } from '../shared/utils/retry.util.js';
 
 export class AnthropicLlmService implements LLM {
   private readonly logger = new Logger(AnthropicLlmService.name);

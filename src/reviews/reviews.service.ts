@@ -1,5 +1,3 @@
-import type { ReviewsMapper } from './reviews.mapper.js';
-import type { ReviewsRepository } from './reviews.repository.js';
 import { fromStoredTimestamp } from '../db/timestamps.util.js';
 import type {
   NewReview,
@@ -10,6 +8,8 @@ import type {
   ReviewStore,
   ReviewSummary,
 } from '../domain/index.js';
+import type { ReviewsMapper } from './reviews.mapper.js';
+import type { ReviewsRepository } from './reviews.repository.js';
 
 export class ReviewsService implements ReviewStore {
   public constructor(

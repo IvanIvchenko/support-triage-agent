@@ -1,7 +1,7 @@
-import type { AgentState } from './typedef.js';
 import type { TraceEntry } from '../domain/index.js';
 import { redactPii } from '../guardrails/pii.util.js';
 import { Logger } from '../shared/logger/logger.js';
+import type { AgentState } from './typedef.js';
 
 const logger = new Logger('Agent');
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { ConfigService } from '../config/config.service.js';
 import { AnthropicLlmService } from './anthropic.service.js';
 import { createLlm } from './llm.factory.js';
 import { MockLlmService } from './mock.service.js';
-import { ConfigService } from '../config/config.service.js';
 
 const config = (env: Record<string, string>) => ConfigService.fromObject(env);
 

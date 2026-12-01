@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { summarizeError } from './error-summary.util.js';
 import { BusinessLogicError } from '../errors/business-logic-error.js';
 import { ErrorCodes } from '../errors/error-codes.js';
+import { summarizeError } from './error-summary.util.js';
 
 describe('summarizeError', () => {
   it('gives the code of a business error, not its message', () => {

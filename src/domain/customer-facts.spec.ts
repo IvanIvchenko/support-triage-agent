@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { NOW, policyConfig as policy } from '../../test/support/fixtures.js';
+import { checkReply } from '../guardrails/output.util.js';
 import {
   checkRefundEligibility,
   decideOutcome,
@@ -12,8 +14,6 @@ import {
   type Order,
   type Outcome,
 } from './index.js';
-import { NOW, policyConfig as policy } from '../../test/support/fixtures.js';
-import { checkReply } from '../guardrails/output.util.js';
 
 const order: Order = {
   orderId: 'ORD-1',

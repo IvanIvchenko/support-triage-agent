@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ClassifyNode } from './classify.node.js';
 import { classification, fakeLlm, stateWith, ticket } from '../../../test/support/nodes.js';
+import { ClassifyNode } from './classify.node.js';
 
 describe('ClassifyNode', () => {
   it('stores the classification', async () => {

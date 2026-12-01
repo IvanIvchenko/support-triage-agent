@@ -2,9 +2,9 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 
-import { HealthService } from './health.service.js';
 import { HttpStatus } from '../shared/http-status.js';
 import { ApiErrorResponses, ApiZodResponse } from '../shared/openapi/api-zod.decorator.js';
+import { HealthService } from './health.service.js';
 
 const healthResponseSchema = z.object({ status: z.string(), llm: z.string() });
 

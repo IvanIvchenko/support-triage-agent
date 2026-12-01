@@ -4,9 +4,9 @@ import type { FastifyRequest } from 'fastify';
 
 import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 
-import { REVIEW_TOKEN } from './constants.js';
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
+import { REVIEW_TOKEN } from './constants.js';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 

@@ -1,7 +1,5 @@
 import type { InjectOptions } from 'fastify';
 
-import { openTestDatabase } from './database.js';
-import { NOW } from './fixtures.js';
 import { ConfigService } from '../../src/config/config.service.js';
 import { createContainer, createPorts, type Container, type Ports } from '../../src/container.js';
 import type { Database } from '../../src/db/typedef.js';
@@ -10,6 +8,8 @@ import { HashEmbedder } from '../../src/embeddings/hash.embedder.js';
 import { MockLlmService } from '../../src/llm/mock.service.js';
 import type { LLM } from '../../src/llm/typedef.js';
 import { buildServer } from '../../src/server.js';
+import { openTestDatabase } from './database.js';
+import { NOW } from './fixtures.js';
 
 export { NOW } from './fixtures.js';
 

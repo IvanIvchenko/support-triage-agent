@@ -1,4 +1,3 @@
-import type { ReviewResumer } from './typedef.js';
 import {
   type Result,
   type ReviewAnswer,
@@ -9,6 +8,7 @@ import {
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
 import { Logger } from '../shared/logger/logger.js';
+import type { ReviewResumer } from './typedef.js';
 
 export class ApprovalsService {
   private readonly logger = new Logger(ApprovalsService.name);

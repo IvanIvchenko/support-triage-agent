@@ -1,7 +1,7 @@
-import type { OrderRow } from './typedef.js';
 import { TABLE } from '../db/constants.js';
 import type { Database } from '../db/typedef.js';
 import { roundMoney, type RefundResult } from '../domain/index.js';
+import type { OrderRow } from './typedef.js';
 
 export class OrdersRepository {
   public constructor(private readonly database: Database) {}

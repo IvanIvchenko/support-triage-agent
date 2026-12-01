@@ -32,13 +32,14 @@ Mostly enforced by `test/architecture.spec.ts`, eslint and prettier.
 - Rule text (`data/seed/policy.json`, `policy_rules`) is quoted to customers: write it as company policy, never as an instruction to the agent ("escalate", "refuse"). A spec checks it; a changed rule needs a migration that rewrites stored text only if it is still as shipped.
 - Policy search suggests rules to a reviewer and is background for the reply (`relatedPolicies` in `ReplyContext`, never in the template) and decides nothing: a failed search degrades to no suggestions, never to a failed ticket. Tests use `HashEmbedder`, never the downloaded model (that is `npm run test:live`).
 - Never end the process with `process.exit()` after the embedding model has run (the runtime can abort it, exit code 134): set `process.exitCode` and let it finish.
+- Install settings live in `.npmrc` (`engine-strict`, `onnxruntime-node-install-cuda=skip`: the Linux GPU download 404s), and the Dockerfile copies it. A dependency with an install script is only proven by CI or a Linux `docker build`, not by a macOS install.
 - No comments: `local/no-comments` (`eslint-rules/`) bans them, tool directives aside. Explain with names, types and tests; a non-obvious decision goes in `docs/adr/`, a known shortcut in an issue. Existing comments are counted in `eslint-suppressions.json`, which only shrinks: after deleting one run `npm run lint:prune`, never `--suppress-*`. `/delete-comment` triages them.
 - Prettier: single quotes, trailing commas, width 120. Imports are ordered by eslint (`import-x/order`).
 - Unit specs sit beside the code (`*.spec.ts`), e2e specs in `test/e2e/*.e2e-spec.ts`. Tests run offline on the mock model and in-memory SQLite.
 
 ## Commands
 
-`npm run check` (typecheck, lint, format, tests), `npm run samples`, `npm run serve`, `npm run lint:prune`.
+`npm run check` (typecheck, lint, format, tests), `npm run samples`, `npm run serve`, `npm run lint:prune`, `npm run test:live` (real Claude and the real embedding model; opt-in).
 
 ## Agent Rules
 

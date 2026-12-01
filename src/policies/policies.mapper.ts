@@ -1,8 +1,8 @@
-import { MONEY_SETTING_SUFFIX, SETTING_KEYS } from './constants.js';
-import type { CategoryRuleRow, RuleRow, SettingKey, SettingRow } from './typedef.js';
 import { roundMoney, type PolicyConfig, type PolicyRule } from '../domain/index.js';
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
+import { MONEY_SETTING_SUFFIX, SETTING_KEYS } from './constants.js';
+import type { CategoryRuleRow, RuleRow, SettingKey, SettingRow } from './typedef.js';
 
 export class PoliciesMapper {
   public toConfig(settings: SettingRow[], categoryRows: CategoryRuleRow[]): PolicyConfig {

@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 
 import { z } from 'zod';
 
+import { orderSchema } from '../domain/index.js';
 import { TABLE } from './constants.js';
 import type { OpenOptions, Transaction } from './typedef.js';
-import { orderSchema } from '../domain/index.js';
 
 const SEED_DIR = new URL('../../data/seed/', import.meta.url);
 const readJson = (name: string): unknown => JSON.parse(readFileSync(new URL(name, SEED_DIR), 'utf8'));

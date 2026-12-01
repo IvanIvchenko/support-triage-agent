@@ -1,9 +1,9 @@
 import { END, START, StateGraph, type BaseCheckpointSaver } from '@langchain/langgraph';
 
+import { FLAG, refundedBy } from '../domain/index.js';
 import { State } from './agent.state.js';
 import { STEP } from './constants.js';
 import type { AgentNode, AgentState } from './typedef.js';
-import { FLAG, refundedBy } from '../domain/index.js';
 
 export type AgentNodes = Record<
   | typeof STEP.VALIDATE

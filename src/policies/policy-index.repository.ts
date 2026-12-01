@@ -1,6 +1,6 @@
-import type { IndexedRuleRow, NearestRow } from './typedef.js';
 import { TABLE } from '../db/constants.js';
 import type { Database } from '../db/typedef.js';
+import type { IndexedRuleRow, NearestRow } from './typedef.js';
 
 const toBytes = (vector: readonly number[]): Buffer => Buffer.from(new Float32Array(vector).buffer);
 

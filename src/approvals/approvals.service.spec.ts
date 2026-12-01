@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ApprovalsService } from './approvals.service.js';
 import { createTestContainer } from '../../test/support/helpers.js';
 import type { NewReview, Result, ResumedReview, ReviewAnswer } from '../domain/index.js';
+import { ApprovalsService } from './approvals.service.js';
 
 const pendingResult: Result = {
   ticketId: 'T-1',

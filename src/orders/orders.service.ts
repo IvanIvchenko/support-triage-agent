@@ -1,6 +1,6 @@
+import type { LookupResult, OrderTools, RefundResult } from '../domain/index.js';
 import type { OrdersMapper } from './orders.mapper.js';
 import type { OrdersRepository } from './orders.repository.js';
-import type { LookupResult, OrderTools, RefundResult } from '../domain/index.js';
 
 export class OrdersService implements OrderTools {
   public constructor(

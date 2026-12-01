@@ -1,7 +1,7 @@
-import { HashEmbedder } from './hash.embedder.js';
-import { TransformersEmbedder } from './transformers.embedder.js';
 import type { ConfigService } from '../config/config.service.js';
 import type { Embedder } from '../domain/index.js';
+import { HashEmbedder } from './hash.embedder.js';
+import { TransformersEmbedder } from './transformers.embedder.js';
 
 export function createEmbedder(config: ConfigService): Embedder {
   return config.get('EMBEDDER') === 'hash'

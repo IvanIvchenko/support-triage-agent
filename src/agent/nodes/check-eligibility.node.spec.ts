@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { CheckEligibilityNode } from './check-eligibility.node.js';
 import { NOW } from '../../../test/support/helpers.js';
 import { classification, order, snapshot, stateWith } from '../../../test/support/nodes.js';
 import type { PolicySnapshot } from '../../domain/index.js';
+import { CheckEligibilityNode } from './check-eligibility.node.js';
 
 describe('CheckEligibilityNode', () => {
   const eligibilityState = stateWith({ order, classification, policies: snapshot });

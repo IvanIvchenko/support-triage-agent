@@ -1,6 +1,6 @@
-import { configSchema, type Config } from './configuration.js';
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
+import { configSchema, type Config } from './configuration.js';
 
 export class ConfigService {
   public constructor(private readonly values: Config) {}

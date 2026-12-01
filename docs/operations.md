@@ -6,10 +6,10 @@ Running the agent as a service. **It is built to run as a single instance** on o
 
 `npm run serve` (listens on `127.0.0.1:3000`).
 
-| Route           | Notes                                                |
-| --------------- | ---------------------------------------------------- |
-| `POST /tickets` | JSON body. Returns the result; 400 for invalid input |
-| `GET /health`   | Database check; 503 if unreachable                   |
+| Route           | Notes                                                                       |
+| --------------- | --------------------------------------------------------------------------- |
+| `POST /tickets` | JSON body. Returns the result; 202 when paused for review, 400 when invalid |
+| `GET /health`   | Database check; 503 if unreachable                                          |
 
 The OpenAPI page is at `/docs` (JSON at `/docs-json`); it is off in production unless `API_DOCS=true`.
 
@@ -20,7 +20,7 @@ curl -s -X POST localhost:3000/tickets -H 'content-type: application/json' \
   -d '{"ticketId":"T-100","customerEmail":"anna@example.com","orderId":"ORD-1001","subject":"Refund","body":"Changed my mind about the headphones."}'
 ```
 
-Errors are always `{ code, message }`. Every response carries an `X-Request-Id` (a client-sent one is reused) that appears on every log line of that request. Responses are `Cache-Control: no-store`.
+Errors are `{ code, message }`, except an invalid ticket: that is a 400 with a normal result (a refusal and its reply), so a caller handles every ticket the same way. Every response carries an `X-Request-Id` (a client-sent one is reused) that appears on every log line of that request. Responses are `Cache-Control: no-store`.
 
 State lives in one SQLite file (`data/store.db`); `npm run db:seed` creates it ahead of time. Policy rules, windows and the approval limit are rows in it, so changing one needs no deploy.
 
@@ -81,11 +81,15 @@ docker run --rm -p 127.0.0.1:3000:3000 -v triage-data:/data \
 # offline demo instead: -e REQUIRE_LLM=false -e SEED_SAMPLE_ORDERS=true
 ```
 
-The embedding model is cached in `/data/models` (the volume), so it is downloaded once; the first start needs network access for that, or set `EMBEDDER=hash`. Publish the port on `127.0.0.1`: the service has no authentication. CI (`.github/workflows/ci.yml`) runs the checks and samples, the build and the Docker build. It runs on every push to `main` and on pull requests.
+The embedding model is cached in `/data/models` (the volume), so it is downloaded once; the first start needs network access for that, or set `EMBEDDER=hash`. Publish the port on `127.0.0.1`: the service has no authentication.
+
+`.npmrc` sets `onnxruntime-node-install-cuda=skip`, and the Dockerfile copies `.npmrc` into both stages. Without it, the embedding runtime's install script downloads GPU binaries on Linux x64 (that download returned 404 and failed `npm ci` in CI and in the image); only the CPU runtime is used. A passing install on macOS does not show this, since the script skips other platforms.
+
+CI (`.github/workflows/ci.yml`) runs the checks, the samples (on the hash embedder), the build and the Docker build on every push to `main` and on pull requests.
 
 ## Limits
 
 - **Single instance.** One process per SQLite file: no startup locks, no ticket claims, no takeover of a review someone is answering. A ticket sent twice is simply run twice (another model call and audit row); the refund guard in the database (one refund per order, and a ticket that already got its refund is answered with it again) keeps the money safe. See the README.
 - SQLite's driver is synchronous, so a lock wait blocks the event loop and **two connections to one file inside one process can deadlock**. The pool is capped at one connection. The busy timeout and WAL mode are set so the CLI can read the file while the service runs.
-- The policy search runs the embedding model inside the service process: about 25 MB of model and a second or so of CPU on the first ticket after start (the service loads it at startup). A rule edited in the database is re-embedded by the next ticket that searches. An embedding failure removes the rule suggestions from reviewer handoffs and nothing else.
+- The policy search runs the embedding model inside the service process: about 25 MB of model, loaded and the rules indexed at startup (a second or so of CPU), so the first ticket does not wait. A rule edited in the database is re-embedded by the next ticket that searches. An embedding failure removes the rule suggestions from reviewer handoffs and the related rules from replies, and nothing else; startup warns and carries on.
 - Nothing is pruned, and shutdown (`SIGINT`, `SIGTERM`) has no deadline: a hung request waits until the orchestrator kills the process.

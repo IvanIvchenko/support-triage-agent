@@ -1,4 +1,3 @@
-import type { LLM, LlmCall } from './typedef.js';
 import {
   MAX_QUESTIONS,
   ORDER_ID_PREFIX,
@@ -8,6 +7,7 @@ import {
   type ReplyContext,
   type Ticket,
 } from '../domain/index.js';
+import type { LLM, LlmCall } from './typedef.js';
 
 const MENTION = /(?:\bord[-\s]?|#)(\d{4,8})\b/i;
 const mentionedOrderId = (text: string): string | null => {

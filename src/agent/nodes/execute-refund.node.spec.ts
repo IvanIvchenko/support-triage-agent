@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { ExecuteRefundNode } from './execute-refund.node.js';
 import { NOW } from '../../../test/support/helpers.js';
 import { fakeOrders, order, outOfOrder, stateWith, ticket } from '../../../test/support/nodes.js';
+import { ExecuteRefundNode } from './execute-refund.node.js';
 
 describe('ExecuteRefundNode', () => {
   const refundState = stateWith({

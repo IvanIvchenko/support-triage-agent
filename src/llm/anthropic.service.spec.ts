@@ -2,12 +2,12 @@ import type Anthropic from '@anthropic-ai/sdk';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnthropicLlmService } from './anthropic.service.js';
-import { CLASSIFY_MAX_TOKENS, CLASSIFY_TOOL_NAME, REPLY_MAX_TOKENS } from './constants.js';
-import { CLASSIFY_SYSTEM, CLASSIFY_TOOL, REPLY_SYSTEM } from './llm.prompts.js';
 import { ConfigService } from '../config/config.service.js';
 import type { ReplyContext, Ticket } from '../domain/index.js';
 import { Logger } from '../shared/logger/logger.js';
+import { AnthropicLlmService } from './anthropic.service.js';
+import { CLASSIFY_MAX_TOKENS, CLASSIFY_TOOL_NAME, REPLY_MAX_TOKENS } from './constants.js';
+import { CLASSIFY_SYSTEM, CLASSIFY_TOOL, REPLY_SYSTEM } from './llm.prompts.js';
 
 type Block = { type: 'tool_use'; input: unknown } | { type: 'text'; text: string };
 const answer = (...content: Block[]) => ({ content, usage: { input_tokens: 100, output_tokens: 20 } });

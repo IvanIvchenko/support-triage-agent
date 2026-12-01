@@ -1,8 +1,8 @@
 import type { BaseCheckpointSaver } from '@langchain/langgraph';
 
-import type { State } from './agent.state.js';
 import type { AuditTrail, OrderTools, PolicySearch, PolicyTools, ReviewStore } from '../domain/index.js';
 import type { LLM } from '../llm/typedef.js';
+import type { State } from './agent.state.js';
 
 export type AgentState = typeof State.State;
 export type AgentStateUpdate = Partial<AgentState>;

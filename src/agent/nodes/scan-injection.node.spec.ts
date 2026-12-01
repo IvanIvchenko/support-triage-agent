@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ScanInjectionNode } from './scan-injection.node.js';
 import { stateWith, ticket } from '../../../test/support/nodes.js';
+import { ScanInjectionNode } from './scan-injection.node.js';
 
 describe('ScanInjectionNode', () => {
   it('leaves an ordinary ticket unflagged', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ValidateNode } from './validate.node.js';
 import { stateWith, ticket } from '../../../test/support/nodes.js';
+import { ValidateNode } from './validate.node.js';
 
 describe('ValidateNode', () => {
   it('stores the parsed ticket for a valid request', async () => {

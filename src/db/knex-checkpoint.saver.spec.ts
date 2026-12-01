@@ -8,8 +8,8 @@ import {
 
 import { describe, expect, it } from 'vitest';
 
-import { KnexCheckpointSaver } from './knex-checkpoint.saver.js';
 import { openTestDatabase } from '../../test/support/database.js';
+import { KnexCheckpointSaver } from './knex-checkpoint.saver.js';
 
 const saver = async () => new KnexCheckpointSaver(await openTestDatabase());
 

@@ -1,6 +1,6 @@
+import type { Result } from '../domain/index.js';
 import { reviewKeyOf } from './review-key.util.js';
 import type { TicketRunner, TicketsOptions } from './typedef.js';
-import type { Result } from '../domain/index.js';
 
 export class TicketsService {
   public constructor(

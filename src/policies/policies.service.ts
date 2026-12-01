@@ -1,8 +1,8 @@
-import type { PoliciesMapper } from './policies.mapper.js';
-import type { PoliciesRepository } from './policies.repository.js';
 import type { PolicySnapshot, PolicyTools } from '../domain/index.js';
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
+import type { PoliciesMapper } from './policies.mapper.js';
+import type { PoliciesRepository } from './policies.repository.js';
 
 export class PoliciesService implements PolicyTools {
   public constructor(

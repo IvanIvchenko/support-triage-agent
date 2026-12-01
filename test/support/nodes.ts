@@ -1,7 +1,5 @@
 import { expect, vi } from 'vitest';
 
-import { createTestContainer } from './helpers.js';
-import { answered } from './llm.js';
 import type { AgentState } from '../../src/agent/typedef.js';
 import type {
   Classification,
@@ -13,6 +11,8 @@ import type {
   Ticket,
 } from '../../src/domain/index.js';
 import type { LLM } from '../../src/llm/typedef.js';
+import { createTestContainer } from './helpers.js';
+import { answered } from './llm.js';
 
 export const snapshot: PolicySnapshot = await (await createTestContainer()).policies.loadSnapshot();
 

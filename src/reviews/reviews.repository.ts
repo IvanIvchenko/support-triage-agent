@@ -1,7 +1,7 @@
-import type { ReviewRow } from './typedef.js';
 import { TABLE } from '../db/constants.js';
 import type { Database } from '../db/typedef.js';
 import type { NewReview, Result, ReviewAnswer } from '../domain/index.js';
+import type { ReviewRow } from './typedef.js';
 
 const MAX_PRIOR_DENIALS = 5;
 

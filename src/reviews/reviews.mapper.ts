@@ -1,6 +1,6 @@
-import type { ReviewRow } from './typedef.js';
 import { fromStoredTimestamp } from '../db/timestamps.util.js';
 import { resultSchema, type ReviewAnswer, type ReviewRecord, type ReviewSummary } from '../domain/index.js';
+import type { ReviewRow } from './typedef.js';
 
 export class ReviewsMapper {
   public toRecord(row: ReviewRow): ReviewRecord {

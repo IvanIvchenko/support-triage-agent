@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { templateReply, type ReplyContext } from './index.js';
 import { checkReply } from '../guardrails/output.util.js';
+import { templateReply, type ReplyContext } from './index.js';
 
 const base: ReplyContext = {
   ticket: { ticketId: 'T-1', customerEmail: 'a@b.com', subject: 'Refund', body: 'Please refund.' },

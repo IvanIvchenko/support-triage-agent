@@ -3,10 +3,10 @@ import type { FastifyReply } from 'fastify';
 import { Body, Controller, Inject, Post, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { TicketsService } from './tickets.service.js';
 import { FLAG, resultSchema, ticketSchema, type Result } from '../domain/index.js';
 import { HttpStatus } from '../shared/http-status.js';
 import { ApiErrorResponses, ApiZodBody, ApiZodResponse } from '../shared/openapi/api-zod.decorator.js';
+import { TicketsService } from './tickets.service.js';
 
 @Controller('tickets')
 @ApiTags('tickets')

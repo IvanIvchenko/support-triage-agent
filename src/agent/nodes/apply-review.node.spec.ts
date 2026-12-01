@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ApplyReviewNode } from './apply-review.node.js';
 import { NOW } from '../../../test/support/helpers.js';
 import { fakeOrders, order, stateWith, ticket } from '../../../test/support/nodes.js';
 import { outOfOrder } from '../../../test/support/nodes.js';
 import type { ReviewStatus } from '../../domain/index.js';
+import { ApplyReviewNode } from './apply-review.node.js';
 
 const big = { ...order, amount: 149 };
 const reviewed = (review: ReviewStatus) =>

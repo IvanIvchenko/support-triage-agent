@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { classificationSchema, type ReplyContext } from '../domain/index.js';
 import {
   CLASSIFY_SYSTEM,
   CLASSIFY_TOOL,
@@ -7,7 +8,6 @@ import {
   buildClassifyMessage,
   buildReplyMessage,
 } from './llm.prompts.js';
-import { classificationSchema, type ReplyContext } from '../domain/index.js';
 
 const ctx = (over: Partial<ReplyContext> = {}): ReplyContext => ({
   ticket: { ticketId: 'T-1', customerEmail: 'a@b.com', subject: 'Refund', body: 'Please refund.' },

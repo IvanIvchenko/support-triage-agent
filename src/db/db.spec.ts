@@ -5,13 +5,13 @@ import { join } from 'node:path';
 import RawSqlite from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 
-import { openDatabase } from './database.client.js';
-import { migrate } from './database.migrator.js';
 import { countRows, openTestDatabase } from '../../test/support/database.js';
 import { NOW, createTestContainer } from '../../test/support/helpers.js';
 import { ConfigService } from '../config/config.service.js';
 import { createContainer } from '../container.js';
 import { MockLlmService } from '../llm/mock.service.js';
+import { openDatabase } from './database.client.js';
+import { migrate } from './database.migrator.js';
 
 const containerOnFile = async (path: string) =>
   createContainer({

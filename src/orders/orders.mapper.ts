@@ -1,5 +1,5 @@
-import type { OrderRow } from './typedef.js';
 import { orderSchema, roundMoney, type Order } from '../domain/index.js';
+import type { OrderRow } from './typedef.js';
 
 export class OrdersMapper {
   public toOrder(row: OrderRow): Order {
