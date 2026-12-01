@@ -27,4 +27,13 @@ describe.skipIf(!process.env.LIVE)('local embedding model', () => {
   it('suggests nothing for words that mean nothing', async () => {
     expect(await search('qwxz plugh')).toEqual([]);
   });
+
+  it('known limit: a shared word can ground the reply on the wrong rule, so both signals do not guarantee precision', async () => {
+    const ebook = await search('Can I return an e-book I already downloaded?');
+    expect(ebook.filter(foundByBoth).map((hit) => hit.ruleId)).toContain('R1');
+    expect(ebook.find((hit) => hit.ruleId === 'R3')?.via).toEqual(['meaning']);
+
+    const delivery = await grounding('How long will the refund take to arrive?');
+    expect(delivery).toContain('R2');
+  });
 });

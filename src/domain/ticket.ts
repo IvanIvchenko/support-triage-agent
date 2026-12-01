@@ -8,6 +8,8 @@ const withoutControlCharacters = (value: string) => !CONTROL_CHARACTERS.test(val
 const NO_CONTROL_CHARACTERS = 'must not contain control characters';
 
 export const MAX_QUESTIONS = 3;
+export const MAX_QUESTION_LENGTH = 200;
+const MAX_QUOTE_LENGTH = 500;
 
 export const ticketSchema = z.object({
   ticketId: z.string().regex(TICKET_ID_PATTERN, 'invalid ticketId'),
@@ -23,7 +25,19 @@ export const classificationSchema = z.object({
   refundReason: z.enum(['defective', 'not_as_described', 'changed_mind', 'late_delivery', 'other']).nullable(),
   urgency: z.enum(['low', 'normal', 'high']),
   orderIdMentioned: z.string().regex(ORDER_ID_PATTERN).nullable(),
-  refundRequestQuote: z.string().max(500).nullable(),
-  questions: z.array(z.string().trim().min(1).max(200)).max(MAX_QUESTIONS),
+  refundRequestQuote: z
+    .string()
+    .nullable()
+    .transform((quote) => quote?.slice(0, MAX_QUOTE_LENGTH) ?? null),
+  questions: z
+    .array(z.unknown())
+    .catch([])
+    .transform((questions) =>
+      questions
+        .filter((question): question is string => typeof question === 'string')
+        .map((question) => question.trim().slice(0, MAX_QUESTION_LENGTH))
+        .filter(Boolean)
+        .slice(0, MAX_QUESTIONS),
+    ),
 });
 export type Classification = z.infer<typeof classificationSchema>;
