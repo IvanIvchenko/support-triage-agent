@@ -25,6 +25,7 @@ jobs:
       - run: npm run samples
         env:
           LOG_LEVEL: silent
+          EMBEDDER: hash
       - run: npm run build
 
   docker:
