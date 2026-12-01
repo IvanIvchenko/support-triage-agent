@@ -50,7 +50,7 @@ describe('PoliciesService', () => {
     it('fails fast when the code depends on a rule the database lacks', async () => {
       const container = await createTestContainer();
       await expect(container.verify()).resolves.toBeUndefined();
-      await container.database('policy_rules').where({ id: 'S3' }).del(); // nothing references S3, so no constraint is bypassed
+      await container.database('policy_rules').where({ id: 'S3' }).del();
       await expect(container.verify()).rejects.toMatchObject({ code: 'POLICY_RULE_MISSING' });
     });
   });

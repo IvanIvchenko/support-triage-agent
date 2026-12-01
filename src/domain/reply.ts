@@ -1,29 +1,17 @@
 import type { Result } from './result.js';
 import type { Ticket } from './ticket.js';
 
-/** Everything needed to write a customer reply. The decision and the facts are already settled by code. */
 export interface ReplyContext {
   ticket: Ticket;
   decision: Result['decision'];
-  /** Facts the reply may use. The LLM only words them. */
   facts: string[];
-  /** Text of the policy rules the decision cited (trusted, from the database). May be quoted, not extended. */
   policyNotes: string[];
-  /**
-   * Other rules the policy search retrieved for the customer's message (trusted, from the database). Background for
-   * a question the customer asked: never the reason for the decision, never a source of amounts or promises.
-   */
   relatedPolicies: string[];
   refundAmount: number;
 }
 
-/** What the template needs: what the decision says. The customer's words and retrieved rules are for the model only. */
 export type TemplateContext = Omit<ReplyContext, 'ticket' | 'relatedPolicies'>;
 
-/**
- * Deterministic reply. It is the offline reply of the mock model and, in production, the safe fallback
- * when the real model fails or its draft is rejected by the output guard. It must always pass that guard.
- */
 export function templateReply(ctx: TemplateContext): string {
   const hi = 'Hello,';
   const facts = ctx.facts.join(' ');

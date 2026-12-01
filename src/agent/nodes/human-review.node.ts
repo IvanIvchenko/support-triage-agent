@@ -8,10 +8,6 @@ import { needs } from '../needs.util.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/**
- * Pauses the run until a person answers. Nothing may happen before `interrupt()`: when the run is resumed this node
- * starts again from its first line, and `interrupt()` then returns the answer instead of pausing.
- */
 export class HumanReviewNode implements AgentNode {
   public async execute(state: AgentState): Promise<AgentStateUpdate> {
     const { result } = needs(state, 'result');

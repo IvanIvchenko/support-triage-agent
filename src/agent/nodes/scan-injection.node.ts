@@ -5,7 +5,6 @@ import { needs } from '../needs.util.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/** Heuristic prompt-injection scan. Only flags; `decide` turns the flag into an escalation. */
 export class ScanInjectionNode implements AgentNode {
   public async execute(state: AgentState): Promise<AgentStateUpdate> {
     const { ticket } = needs(state, 'ticket');

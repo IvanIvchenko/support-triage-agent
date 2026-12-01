@@ -2,11 +2,9 @@ import { configSchema, type Config } from './configuration.js';
 import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
 
-/** Validated configuration, read through typed keys. Services never touch `process.env`. */
 export class ConfigService {
   public constructor(private readonly values: Config) {}
 
-  /** Validate raw environment variables. Throws one readable error listing every problem. */
   public static fromObject(env: Record<string, string | undefined>): ConfigService {
     const parsed = configSchema.safeParse(env);
     if (!parsed.success) {
@@ -16,7 +14,6 @@ export class ConfigService {
     return new ConfigService(parsed.data);
   }
 
-  /** Load `.env` if there is one (real environment variables win), then validate `process.env`. */
   public static fromEnv(): ConfigService {
     try {
       process.loadEnvFile();

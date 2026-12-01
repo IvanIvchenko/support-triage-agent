@@ -6,13 +6,10 @@ import { RULE } from './policy.js';
 import { refundQuoteIsInTicket } from './refund-request.js';
 import type { Classification, Ticket } from './ticket.js';
 
-/** How the order lookup went. `skipped` means no lookup was attempted. */
 export type OrderLookup = 'found' | 'not_found' | 'email_mismatch' | 'no_order_id' | 'skipped';
 
-/** Everything the decision policy looks at. A plain object, so it can be built and tested without the agent graph. */
 export interface DecisionInput {
   flags: readonly string[];
-  /** The customer's own words. A refund is only approved if the model's quote of the request is really in them. */
   ticket?: Pick<Ticket, 'ticketId' | 'subject' | 'body'>;
   classification?: Classification;
   lookup: OrderLookup;
@@ -20,10 +17,6 @@ export interface DecisionInput {
   eligibility?: Eligibility;
 }
 
-/**
- * The decision policy as a PURE function of state: no I/O, no LLM. Order of checks matters:
- * safety flags first, then scope, then order verification, then the eligibility verdict.
- */
 export function decideOutcome(state: DecisionInput): Outcome {
   const { flags, classification, lookup, order, eligibility, ticket } = state;
 
@@ -56,11 +49,9 @@ export function decideOutcome(state: DecisionInput): Outcome {
       [`Please reply with your order number (it starts with ${ORDER_ID_PREFIX}) so we can help.`],
     );
   if (lookup === 'not_found' || lookup === 'email_mismatch') {
-    // Same outward behaviour for both cases: do not reveal whether the order exists.
     return buildOutcome(
       'refuse',
       [`Order could not be verified (${lookup}).`],
-      // The same words whichever way verification failed, so the reply cannot tell the customer which it was.
       ['We could not verify this request against the account on the order.'],
       [RULE.IDENTITY],
     );
@@ -85,7 +76,6 @@ export function decideOutcome(state: DecisionInput): Outcome {
     eligibility.verdict === 'approve' &&
     !(ticket && refundQuoteIsInTicket(ticket, classification.refundRequestQuote))
   ) {
-    // The model says "refund request" but cannot point at the words. Never pay on its word alone.
     return buildOutcome(
       'escalate',
       [
@@ -104,11 +94,6 @@ export function decideOutcome(state: DecisionInput): Outcome {
   return buildOutcome('escalate', eligibility.reasons, [...facts, ...HUMAN_REVIEW_FACTS], eligibility.citations);
 }
 
-/**
- * What to do when a refund the policy approved could not be recorded. The explanation replaces the approval's:
- * if the order was refunded in the meantime (another ticket got there first) this is a denial under the
- * "already refunded" rule; anything else needs a human.
- */
 export function refundFailureOutcome(reason: 'not_found' | 'already_refunded', order: Order): Outcome {
   if (reason === 'already_refunded') {
     return buildOutcome(
@@ -125,10 +110,6 @@ export function refundFailureOutcome(reason: 'not_found' | 'already_refunded', o
   );
 }
 
-/**
- * This ticket was already refunded (sent twice, or answered before a crash): say so again. Nothing is paid, nothing is
- * re-judged: the money moved on a decision that was already made, and it is the amount that was actually paid.
- */
 export function refundAlreadyRecordedOutcome(order: Order): Outcome {
   return buildOutcome(
     'approve',

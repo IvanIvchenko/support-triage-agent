@@ -13,7 +13,7 @@ describe('CheckEligibilityNode', () => {
     expect(early.eligibility?.verdict).toBe('approve');
 
     const late = await new CheckEligibilityNode(() => new Date('2027-03-01')).execute(eligibilityState);
-    expect(late.eligibility?.verdict).toBe('deny'); // the same order, months later
+    expect(late.eligibility?.verdict).toBe('deny');
   });
 
   it('uses the snapshot it was given, not whatever the database says now', async () => {

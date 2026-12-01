@@ -13,7 +13,6 @@ import {
 } from './policy-search.js';
 import type { PolicyRule } from './policy.js';
 
-// A tiny rule set built by hand: no database involved.
 const rules: PolicyRule[] = [
   { id: 'A1', title: 'Return window', text: 'Physical items may be refunded within 30 days of delivery.' },
   { id: 'A2', title: 'Digital goods', text: 'Software licenses are non-refundable once delivered.' },
@@ -21,7 +20,6 @@ const rules: PolicyRule[] = [
   { id: 'A4', title: 'Shipping delays', text: 'A late parcel may be refunded after a week.' },
   { id: 'A5', title: 'Tracking', text: 'Customers may see the tracking status of an order.' },
 ];
-/** Rules about other things, so a word in two rules is rare enough to count. */
 const fillers: PolicyRule[] = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'].map((id) => ({
   id,
   title: `Topic ${id}`,
@@ -55,7 +53,7 @@ describe('keywordRanking', () => {
   });
 
   it('ignores words found in most rules, since they cannot tell rules apart', () => {
-    expect(top('refund')).toEqual([]); // "refund" appears in 4 of 5 rules
+    expect(top('refund')).toEqual([]);
     expect(top('refund the software license')).toEqual(['A2']);
   });
 

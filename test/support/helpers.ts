@@ -12,28 +12,19 @@ import { buildServer } from '../../src/server.js';
 export { NOW } from './fixtures.js';
 
 export interface TestContainerOptions {
-  /** Seed these orders instead of the sample ones. */
   orders?: Order[];
-  /** Swap the embedder. Defaults to the offline hash one: no download, same answer every time. */
   embedder?: Embedder;
-  /** Swap the model, e.g. for one that fails or misbehaves. Defaults to the deterministic mock. */
   llm?: LLM;
-  /** Config overrides, as environment variables. */
   env?: Record<string, string>;
-  /** Wrap or replace the storage ports, e.g. to add latency or count calls. */
   wrapPorts?: (ports: Ports) => Ports;
-  /** Use this database instead of a fresh in-memory one, e.g. a file reopened to simulate a restart. */
   database?: Database;
-  /** Clock. Defaults to a fixed date. */
   now?: () => Date;
 }
 
-/** Everything wired on a fresh, isolated in-memory database, with a fixed clock and the mock model. */
 export async function createTestContainer(options: TestContainerOptions = {}): Promise<Container> {
   const database = options.database ?? (await openTestDatabase({ orders: options.orders }));
   const embedder = options.embedder ?? new HashEmbedder();
   return createContainer({
-    // A model that cannot take long, so a failing one fails fast.
     config: ConfigService.fromObject({
       LLM_TIMEOUT_MS: '1000',
       LLM_MAX_RETRIES: '0',
@@ -47,7 +38,6 @@ export async function createTestContainer(options: TestContainerOptions = {}): P
   });
 }
 
-/** Run one raw ticket through the agent. */
 export const run = async (raw: unknown, container?: Container) =>
   (container ?? (await createTestContainer())).agent.run(raw);
 
@@ -60,7 +50,6 @@ export const ticket = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-/** A real Fastify server on a fresh in-memory database, driven in-process with `app.inject`. */
 export async function createTestServer(options: TestContainerOptions = {}) {
   const container = await createTestContainer(options);
   return { app: buildServer(container), container };

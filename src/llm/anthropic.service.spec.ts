@@ -9,11 +9,6 @@ import { ConfigService } from '../config/config.service.js';
 import type { ReplyContext, Ticket } from '../domain/index.js';
 import { Logger } from '../shared/logger/logger.js';
 
-/*
- * The Claude client against a fake SDK client: no network, no key. It pins the request we send, how the answer is
- * read, and which failures are retried. (The real API has not been exercised; see test/live.)
- */
-
 type Block = { type: 'tool_use'; input: unknown } | { type: 'text'; text: string };
 const answer = (...content: Block[]) => ({ content, usage: { input_tokens: 100, output_tokens: 20 } });
 const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}: secret body`), { status });
@@ -27,7 +22,6 @@ const goodClassification = {
   questions: [],
 };
 
-/** A service whose SDK client plays back `steps` in order: a value to return, or an error to throw. */
 function setup(steps: unknown[], env: Record<string, string> = {}) {
   const create = vi.fn(async () => {
     const next = steps.shift();
@@ -87,8 +81,8 @@ describe('AnthropicLlmService', () => {
 
     it('counts the tokens of an attempt that was billed but failed validation, and the attempts it took', async () => {
       const { service } = setup([
-        httpError(503), // never reached the model: no tokens
-        answer({ type: 'tool_use', input: { intent: 'refund_request' } }), // billed, but invalid
+        httpError(503),
+        answer({ type: 'tool_use', input: { intent: 'refund_request' } }),
         answer({ type: 'tool_use', input: goodClassification }),
       ]);
       expect((await service.classify(ticket)).usage).toMatchObject({ inputTokens: 200, outputTokens: 40, attempts: 3 });
@@ -146,7 +140,7 @@ describe('AnthropicLlmService', () => {
       const content = (request.messages as { role: string; content: string }[])[0]!.content;
       expect(content).toMatch(/^<untrusted source="ticket">/);
       expect(content).toContain('Broken headphones');
-      expect(content).not.toContain('anna@example.com'); // the sender's address is never sent to the model
+      expect(content).not.toContain('anna@example.com');
     });
 
     it('returns the model answer as a validated classification', async () => {
@@ -156,8 +150,8 @@ describe('AnthropicLlmService', () => {
 
     it('retries an answer that fails validation, then returns the good one', async () => {
       const { service, create } = setup([
-        answer({ type: 'tool_use', input: { intent: 'refund_request' } }), // missing fields
-        answer({ type: 'tool_use', input: { ...goodClassification, intent: 'sell_me_stuff' } }), // not an allowed value
+        answer({ type: 'tool_use', input: { intent: 'refund_request' } }),
+        answer({ type: 'tool_use', input: { ...goodClassification, intent: 'sell_me_stuff' } }),
         answer({ type: 'tool_use', input: goodClassification }),
       ]);
       expect((await service.classify(ticket)).value).toEqual(goodClassification);
@@ -167,7 +161,7 @@ describe('AnthropicLlmService', () => {
     it('gives up after the configured retries when the model never answers with the tool', async () => {
       const { service, create } = setup([answer({ type: 'text', text: 'no tool' }), answer(), answer(), answer()]);
       await expect(service.classify(ticket)).rejects.toMatchObject({ code: 'LLM_BAD_RESPONSE' });
-      expect(create).toHaveBeenCalledTimes(3); // the first attempt and two retries
+      expect(create).toHaveBeenCalledTimes(3);
     });
 
     it('retries rate limits and server errors', async () => {
@@ -208,7 +202,7 @@ describe('AnthropicLlmService', () => {
         thinking: { type: 'disabled' },
         system: REPLY_SYSTEM,
       });
-      expect(request).not.toHaveProperty('tools'); // a free-text answer
+      expect(request).not.toHaveProperty('tools');
       const content = (request.messages as { content: string }[])[0]!.content;
       expect(content).toContain('DECISION: deny');
       expect(content).toContain('- Delivered 95 days ago.');

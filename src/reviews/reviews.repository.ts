@@ -3,18 +3,11 @@ import { TABLE } from '../db/constants.js';
 import type { Database } from '../db/typedef.js';
 import type { NewReview, Result, ReviewAnswer } from '../domain/index.js';
 
-/** More than a few earlier denials add nothing a reviewer can use. */
 const MAX_PRIOR_DENIALS = 5;
 
-/** Every state change is one conditional statement, so the database decides who wins when two answers race. */
 export class ReviewsRepository {
   public constructor(private readonly database: Database) {}
 
-  /**
-   * Replaces a waiting row with the same id (the ticket was sent again while it waited) and an answered one (it came
-   * back after being decided: a new escalation). A review someone is deciding right now is not touched: the insert
-   * then fails on the key, which is loud, not a lost review. Returns the thread of the waiting row it replaced.
-   */
   public async insertPending(review: NewReview): Promise<string | undefined> {
     return this.database.transaction(async (trx) => {
       const replaced = await trx<ReviewRow>(TABLE.PENDING_REVIEWS)
@@ -47,7 +40,6 @@ export class ReviewsRepository {
     return this.database<ReviewRow>(TABLE.PENDING_REVIEWS).where({ review_id: reviewId }).first();
   }
 
-  /** Answered reviews of this order that said no, other than `exceptReviewId`, newest first. */
   public async deniedFor(orderId: string, exceptReviewId: string): Promise<ReviewRow[]> {
     return this.database<ReviewRow>(TABLE.PENDING_REVIEWS)
       .where({ order_id: orderId, status: 'resolved', decision: 'deny' })
@@ -57,7 +49,6 @@ export class ReviewsRepository {
       .select('ticket_id', 'reviewer', 'note', 'resolved_at');
   }
 
-  /** The caller whose update changes a row is the only one that gets it back. */
   public async begin(reviewId: string): Promise<ReviewRow | undefined> {
     const updated = await this.database(TABLE.PENDING_REVIEWS)
       .where({ review_id: reviewId, status: 'pending' })

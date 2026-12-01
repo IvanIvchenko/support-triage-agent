@@ -109,7 +109,7 @@ describe('FinalizeNode', () => {
         trace: [
           { step: 'validate', ok: true, detail: 'input valid', ms: 3 },
           { step: 'classify', ok: true, detail: '{}', ms: 400, llm: usage(120, 30) },
-          { step: 'classify', ok: false, detail: 'failed', ms: 900 }, // no usage: a failed call
+          { step: 'classify', ok: false, detail: 'failed', ms: 900 },
           { step: 'draft_reply', ok: true, detail: 'reply drafted', ms: 250, llm: usage(300, 80) },
         ],
       }),

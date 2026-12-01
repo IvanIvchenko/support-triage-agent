@@ -113,7 +113,7 @@ describe('orderChangedSince', () => {
   it('sees nothing in an order that has not changed, or changed only in ways that do not matter', () => {
     expect(orderChangedSince(order, { ...order })).toBeUndefined();
     expect(orderChangedSince(order, { ...order, trackingNote: 'new note', deliveredAt: '2026-10-31' })).toBeUndefined();
-    expect(orderChangedSince(order, { ...order, amount: 149.000000001 })).toBeUndefined(); // float noise is not a correction
+    expect(orderChangedSince(order, { ...order, amount: 149.000000001 })).toBeUndefined();
   });
 });
 

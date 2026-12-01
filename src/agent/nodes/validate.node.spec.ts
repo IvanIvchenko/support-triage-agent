@@ -6,7 +6,7 @@ import { stateWith, ticket } from '../../../test/support/nodes.js';
 describe('ValidateNode', () => {
   it('stores the parsed ticket for a valid request', async () => {
     const update = await new ValidateNode().execute(stateWith({ raw: { ...ticket, subject: '  Refund  ' } }));
-    expect(update.ticket).toMatchObject({ ticketId: 'T-1', subject: 'Refund' }); // trimmed
+    expect(update.ticket).toMatchObject({ ticketId: 'T-1', subject: 'Refund' });
     expect(update.trace?.[0]).toMatchObject({ step: 'validate', ok: true });
   });
 

@@ -1,11 +1,5 @@
 import type { Database, Migration, Transaction } from '../typedef.js';
 
-/**
- * Rule text reaches customers: the reply writer is shown the cited rules and may quote them. Some rules were written as
- * instructions to the agent ("escalate it to a human", "must be escalated", "refuse and do not disclose"), and real
- * replies repeated them. These are the same rules as company policy. A rule is rewritten only if it still reads as it was
- * shipped, so wording that someone has edited is left alone.
- */
 const REWORDED: Record<string, { now: string; was: string[] }> = {
   R2: {
     now: 'Items that arrive defective or not as described may be refunded within {{defect_window_days}} days of delivery. After {{return_window_days}} days, a defect claim is checked by a team member before a decision is made.',

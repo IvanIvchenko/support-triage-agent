@@ -8,7 +8,7 @@ export class OrdersMapper {
       customerEmail: row.customer_email,
       item: row.item,
       category: row.category,
-      amount: roundMoney(Number(row.amount)), // some drivers return decimals as strings
+      amount: roundMoney(Number(row.amount)),
       status: row.status,
       deliveredAt: row.delivered_at,
       refunded: Boolean(row.refunded),

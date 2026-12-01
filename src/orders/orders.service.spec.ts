@@ -70,7 +70,7 @@ describe('OrdersService', () => {
 
   it('rounds amounts to whole cents on the way out and on the way in', async () => {
     const container = await createTestContainer({ orders: [order({ amount: 59.9 })] });
-    await container.database('orders').update({ amount: '59.900000000000006' }); // as some drivers return decimals
+    await container.database('orders').update({ amount: '59.900000000000006' });
     const found = await container.orders.lookupOrder('ORD-1', 'a@b.com');
     expect(found.found && found.order.amount).toBe(59.9);
 

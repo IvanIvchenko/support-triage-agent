@@ -4,9 +4,7 @@ import type { Classification } from './ticket.js';
 
 export interface Eligibility {
   verdict: 'approve' | 'deny' | 'escalate';
-  /** For the reviewer, the summary and the audit trail. Written about the customer in the third person. */
   reasons: string[];
-  /** What the customer may be told, written to them. Never internal limits or what a reviewer should do. */
   facts: string[];
   citations: string[];
 }
@@ -17,13 +15,6 @@ function daysSince(dateIso: string, now: Date): number {
   return Math.floor((now.getTime() - new Date(dateIso).getTime()) / DAY);
 }
 
-/**
- * Tool: checkRefundEligibility. PURE and deterministic: this, not the LLM, decides money.
- * Windows, the approval limit and category rules come from the database (`policy`); rule ids cited
- * in the result come from the same rows. The LLM only supplies `refundReason`, which can at most pick
- * the defect window, and even then only to send the ticket to a human: the model's reading of the customer's words
- * can make the outcome stricter, never more lenient. It never overrides category, already-refunded or amount-limit rules.
- */
 export function checkRefundEligibility(
   order: Order,
   reason: Classification['refundReason'],
@@ -62,7 +53,6 @@ export function checkRefundEligibility(
 
   const age = daysSince(order.deliveredAt, now);
   if (age < 0) {
-    // Not the customer's doing and not something to approve or deny on: the order data needs a human.
     return {
       verdict: 'escalate',
       reasons: ['The recorded delivery date is in the future, so the order data needs a human check.'],
@@ -85,7 +75,6 @@ export function checkRefundEligibility(
         citations: [window.ruleId],
       };
     }
-    // A defect claim is only words in a message, and one word would otherwise buy the longer window. A person checks it.
     return {
       verdict: 'escalate',
       reasons: [

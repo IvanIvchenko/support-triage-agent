@@ -9,7 +9,6 @@ import {
   type Ticket,
 } from '../domain/index.js';
 
-/** What the real model is asked to do: "#1001", "ord 1001" and the full id all come out as the canonical id. */
 const MENTION = /(?:\bord[-\s]?|#)(\d{4,8})\b/i;
 const mentionedOrderId = (text: string): string | null => {
   const digits = text.match(MENTION)?.[1];
@@ -18,7 +17,6 @@ const mentionedOrderId = (text: string): string | null => {
 
 const MOCK_USAGE: LlmUsage = { model: 'mock', inputTokens: 0, outputTokens: 0, attempts: 1 };
 
-/** Deterministic keyword-based stand-in for the model. Used for offline runs and CI. */
 export class MockLlmService implements LLM {
   public readonly name = 'mock';
 

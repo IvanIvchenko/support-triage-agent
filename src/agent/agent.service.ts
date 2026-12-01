@@ -30,13 +30,6 @@ import { ErrorCodes } from '../shared/errors/error-codes.js';
 
 type ThreadConfig = { configurable: { thread_id: string } };
 
-/**
- * The triage agent: compiles the graphs once, then runs them for one raw (untrusted) ticket at a time.
- *
- * Most tickets run the workflow graph start to finish and write nothing extra. An escalation a reviewer can settle
- * then continues in a second, tiny graph that pauses for a person. That graph is the only one with a checkpointer,
- * so only paused runs are saved (in the database, by `KnexCheckpointSaver`), and any instance can resume them.
- */
 export class AgentService {
   private readonly graph: ReturnType<typeof buildGraph>;
   private readonly reviewGraph: ReturnType<typeof buildReviewGraph>;
@@ -81,11 +74,6 @@ export class AgentService {
     return finalState.result;
   }
 
-  /**
-   * Continue a paused run with the reviewer's answer and return the final result. Safe to call again after a failure:
-   * it picks up from the last saved step. If an earlier attempt already applied an answer (money may have moved on it),
-   * that answer stands and is what the result says, whatever answer this call was given. `consumed` says which it was.
-   */
   public async resume(review: Pick<ReviewRecord, 'threadId'>, answer: ReviewAnswer): Promise<ResumedReview> {
     const config = this.configFor(review.threadId);
     const saved = await this.reviewGraph.getState(config);
@@ -94,29 +82,19 @@ export class AgentService {
     let consumed: boolean;
     if (saved.next.includes(STEP.HUMAN_REVIEW)) {
       state = await this.reviewGraph.invoke(new Command({ resume: answer }), config);
-      consumed = true; // the run was still waiting, so this is the answer it used
+      consumed = true;
     } else {
-      // An earlier attempt already took an answer. It stands; this call only carries the run to its end. The answer is
-      // still this caller's own if they are the one who gave it (a reviewer retrying after a failure).
       state = saved.next.length === 0 ? saved.values : await this.reviewGraph.invoke(null, config);
       consumed = this.isSame(saved.values.review, answer);
     }
     if (!state.result) throw this.invariant('The run did not finish after the review.');
-    // The saved run stays until `discard`, so a failure while recording can be retried.
     return { result: state.result, consumed };
   }
 
-  /** Forget a run once its answer is fully recorded. */
   public async discard(review: Pick<ReviewRecord, 'threadId'>): Promise<void> {
     await this.deps.checkpointer.deleteThread(review.threadId);
   }
 
-  /**
-   * A person said no to this ticket, so it stays no: sending it again must not buy another reviewer, and an approval
-   * on the second try must not pay out. The stored denial is returned as it was given, with no model call and no new
-   * audit row. (Only a denial is replayed: an approval is already covered by the refund that was paid. A customer who
-   * has a new case opens a new ticket.)
-   */
   private async deniedAfterReview(reviewId: string): Promise<Result | undefined> {
     const earlier = await this.deps.reviews.find(reviewId);
     return earlier?.status === 'resolved' && earlier.answer?.action === 'deny' ? earlier.finalResult : undefined;
@@ -126,7 +104,7 @@ export class AgentService {
     const threadId = randomUUID();
     const config = this.configFor(threadId);
     try {
-      await this.reviewGraph.invoke(state, config); // runs to the interrupt and stops there, saved
+      await this.reviewGraph.invoke(state, config);
       if (!(await this.isWaiting(config))) throw this.invariant('The review run did not wait for a reviewer.');
 
       const pending = await this.pendingResult(result, state, reviewId);
@@ -137,20 +115,14 @@ export class AgentService {
         threadId,
         request: pending,
       });
-      // The same ticket was sent again while it waited: its earlier run is replaced, so its saved state is not needed.
       if (replaced) await this.deps.checkpointer.deleteThread(replaced);
       return pending;
     } catch (error) {
-      await this.deps.checkpointer.deleteThread(threadId); // nothing is waiting on it
+      await this.deps.checkpointer.deleteThread(threadId);
       throw error;
     }
   }
 
-  /**
-   * The escalation as the reviewer will see it: marked pending, and if a reviewer already said no to another ticket about
-   * this order, with that in the handoff. The customer is not blocked (a new ticket is a new case), but whoever answers
-   * this one decides knowing.
-   */
   private async pendingResult(result: Result, state: AgentState, reviewId: string): Promise<Result> {
     const pending: Result = { ...result, review: { status: 'pending' } };
     const denials = state.order ? await this.deps.reviews.deniedFor(state.order.orderId, reviewId) : [];

@@ -4,7 +4,7 @@ import { openDatabase } from '../db/database.client.js';
 
 const config = ConfigService.fromEnv();
 const path = process.argv[2] ?? config.get('DATABASE_PATH') ?? DEFAULT_SERVER_DATABASE_PATH;
-const database = await openDatabase(path); // creates, migrates and seeds it
+const database = await openDatabase(path);
 const count = async (table: string) => Number((await database(table).count('* as n').first())?.n ?? 0);
 
 console.log(

@@ -47,7 +47,7 @@ describe('KnexCheckpointSaver: the checkpoint store contract', () => {
 
     const earlier = await store.getTuple(at('T', '0001'));
     expect(earlier?.metadata).toMatchObject({ step: 0 });
-    expect(earlier?.parentConfig).toBeUndefined(); // the first checkpoint has no parent
+    expect(earlier?.parentConfig).toBeUndefined();
   });
 
   it('knows nothing about an unknown thread or checkpoint', async () => {
@@ -112,7 +112,7 @@ describe('KnexCheckpointSaver: the checkpoint store contract', () => {
     const store = await saver();
     const config = await store.put(at('T'), checkpoint('0001'), meta(0), {});
     await store.putWrites(config, [['out', 'first']], 'task', '');
-    await store.putWrites(config, [['out', 'second']], 'task', ''); // a retried task: the first stands
+    await store.putWrites(config, [['out', 'second']], 'task', '');
     await store.putWrites(config, [[INTERRUPT, 'asked']], 'task', '');
     await store.putWrites(config, [[INTERRUPT, 'asked again']], 'task', '');
 
@@ -154,7 +154,6 @@ describe('KnexCheckpointSaver: the checkpoint store contract', () => {
   });
 });
 
-/** The same graph, paused and resumed, must behave the same on this saver as on the library's own. */
 describe('KnexCheckpointSaver: running a real graph', () => {
   const State = Annotation.Root({
     log: Annotation<string[]>({ reducer: (a, b) => a.concat(b), default: () => [] }),
@@ -177,7 +176,6 @@ describe('KnexCheckpointSaver: running a real graph', () => {
     const graph = build(checkpointer);
     await graph.invoke({}, config);
     const waiting = await graph.getState(config);
-    // A second graph object on the same saver: what a restarted service would have.
     const finished = await build(checkpointer).invoke(new Command({ resume: 'yes' }), config);
     return { waiting: { next: waiting.next, values: waiting.values }, finished };
   };

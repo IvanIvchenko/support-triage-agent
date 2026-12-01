@@ -3,20 +3,22 @@ import prettier from 'eslint-config-prettier';
 import importX from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
 
+import local from './eslint-rules/no-comments.js';
+
 export default tseslint.config(
   { ignores: ['node_modules', 'dist'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,
   {
-    plugins: { 'import-x': importX },
+    plugins: { 'import-x': importX, local },
     rules: {
+      'local/no-comments': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/consistent-type-imports': 'error',
       eqeqeq: ['error', 'always'],
       'no-console': ['error', { allow: ['error'] }],
 
-      // Order: node built-ins, frameworks, third-party, then relative; alphabetised.
       'import-x/order': [
         'error',
         {
@@ -33,7 +35,6 @@ export default tseslint.config(
       ],
     },
   },
-  // Rules that need type information. The agent is async from end to end, so a forgotten `await` is the likeliest bug.
   {
     files: ['src/**/*.ts', 'test/**/*.ts'],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
@@ -43,12 +44,11 @@ export default tseslint.config(
       '@typescript-eslint/await-thenable': 'error',
     },
   },
-  // Production code declares what it needs (see agent/needs.util.ts) instead of asserting `value!`.
   {
     files: ['src/**/*.ts'],
     ignores: ['src/**/*.spec.ts'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'error' },
   },
-  // The CLI and tests are allowed to print.
   { files: ['src/cli/**', 'test/**', 'src/**/*.spec.ts'], rules: { 'no-console': 'off' } },
+  { files: ['.claude/**/*.mjs'], languageOptions: { globals: { process: 'readonly' } } },
 );

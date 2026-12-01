@@ -2,10 +2,6 @@ import { MIGRATIONS_TABLE } from './constants.js';
 import { MIGRATIONS } from './migrations/migrations.js';
 import type { Transaction } from './typedef.js';
 
-/**
- * Apply every migration that has not run yet, in order. Call it inside a transaction, so a failed migration leaves
- * nothing half done.
- */
 export async function migrate(trx: Transaction): Promise<string[]> {
   if (!(await trx.schema.hasTable(MIGRATIONS_TABLE))) {
     await trx.schema.createTable(MIGRATIONS_TABLE, (t) => {

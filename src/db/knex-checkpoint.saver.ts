@@ -45,14 +45,6 @@ interface WriteRow {
 const WRITE_KEY = ['thread_id', 'checkpoint_ns', 'checkpoint_id', 'task_id', 'idx'];
 const CHECKPOINT_KEY = ['thread_id', 'checkpoint_ns', 'checkpoint_id'];
 
-/**
- * LangGraph's checkpoint store on the application's own Knex handle, so a paused run lives in the same database as
- * everything else that decides correctness, so it survives a restart. It follows the
- * `BaseCheckpointSaver` contract (the in-memory saver is the reference) and nothing more.
- *
- * The ready-made SQLite and Postgres savers each open their own driver connection. Here that would break two rules: one
- * SQLite connection per process (a second can deadlock the synchronous driver), and no driver types outside `db/`.
- */
 export class KnexCheckpointSaver extends BaseCheckpointSaver {
   public constructor(private readonly database: Database) {
     super();
@@ -100,7 +92,6 @@ export class KnexCheckpointSaver extends BaseCheckpointSaver {
     }
   }
 
-  /** The channel versions are already inside the checkpoint, so the separate argument has nothing to add. */
   public async put(
     config: Config,
     checkpoint: Checkpoint,
@@ -125,10 +116,6 @@ export class KnexCheckpointSaver extends BaseCheckpointSaver {
     return { configurable: { thread_id: threadId, checkpoint_ns: namespace, checkpoint_id: checkpoint.id } };
   }
 
-  /**
-   * An ordinary write is kept once: the same task writing again (a retry) does not overwrite it. The special channels
-   * (errors, interrupts, resume values) have fixed negative positions and do replace what was there.
-   */
   public async putWrites(config: Config, writes: PendingWrite[], taskId: string, taskPath?: string): Promise<void> {
     const threadId = this.threadOf(config);
     const namespace = (config.configurable?.checkpoint_ns as string | undefined) ?? '';
@@ -177,7 +164,6 @@ export class KnexCheckpointSaver extends BaseCheckpointSaver {
     return tuple;
   }
 
-  /** In the order live execution applied them: by task path, task id, then position. */
   private async pendingWrites(row: CheckpointRow): Promise<CheckpointPendingWrite[]> {
     const rows = await this.database<WriteRow>(TABLE.GRAPH_WRITES).where({
       thread_id: row.thread_id,

@@ -4,7 +4,6 @@ import { Logger } from '../../src/shared/logger/logger.js';
 import { createTestServer, ticket } from '../support/helpers.js';
 import { slowPorts } from '../support/ports.js';
 
-/** Capture what the service logs, as parsed JSON lines. */
 let lines: string[];
 beforeEach(() => {
   lines = [];
@@ -25,7 +24,7 @@ describe('request correlation', () => {
 
     expect(response.headers['x-request-id']).toBe('abc-123');
     const entries = agentLogs('T-1');
-    expect(entries.length).toBeGreaterThan(8); // every step plus the decision
+    expect(entries.length).toBeGreaterThan(8);
     expect(new Set(entries.map((entry) => entry.requestId))).toEqual(new Set(['abc-123']));
     await app.close();
   });
@@ -52,7 +51,7 @@ describe('request correlation', () => {
   );
 
   it('keeps concurrent requests apart: each log line names its own request, never a neighbour', async () => {
-    const { app } = await createTestServer({ wrapPorts: (ports) => slowPorts(ports, 15) }); // forces interleaving
+    const { app } = await createTestServer({ wrapPorts: (ports) => slowPorts(ports, 15) });
     const one = ticket({ ticketId: 'T-A' });
     const two = ticket({ ticketId: 'T-B', orderId: 'ORD-1002', customerEmail: 'ben@example.com' });
     await Promise.all([post(app, one, 'req-A'), post(app, two, 'req-B')]);

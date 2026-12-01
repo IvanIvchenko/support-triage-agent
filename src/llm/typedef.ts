@@ -2,7 +2,6 @@ import type { Classification, LlmUsage, ReplyContext, Ticket } from '../domain/i
 
 export type { ReplyContext };
 
-/** A model answer together with what it cost. */
 export interface LlmCall<T> {
   value: T;
   usage: LlmUsage;

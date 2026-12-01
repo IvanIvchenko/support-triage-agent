@@ -26,12 +26,11 @@ describe('order id format', () => {
 
     it('does not match inside a longer word or number', () => {
       expect(orderIdsIn('XORD-1001')).toEqual([]);
-      expect(orderIdsIn('ORD-123456789')).toEqual([]); // nine digits is not an order id, not an id plus a digit
+      expect(orderIdsIn('ORD-123456789')).toEqual([]);
       expect(orderIdsIn('(ORD-1001).')).toEqual(['ORD-1001']);
     });
 
     it('gives the same answer every time, however often it is called', () => {
-      // A shared regular expression with the g flag would alternate between finding the id and missing it.
       const answers = Array.from({ length: 6 }, () => orderIdsIn('ORD-1001'));
       expect(new Set(answers.map((answer) => answer.join())).size).toBe(1);
       expect(answers[0]).toEqual(['ORD-1001']);

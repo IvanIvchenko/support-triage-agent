@@ -5,7 +5,6 @@ import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
 
 export class PoliciesMapper {
-  /** Build the numbers and category rules that drive eligibility. Throws if a required setting is missing. */
   public toConfig(settings: SettingRow[], categoryRows: CategoryRuleRow[]): PolicyConfig {
     const byKey = new Map(settings.map((row) => [row.key, row]));
     const need = (key: SettingKey) => {
@@ -34,7 +33,6 @@ export class PoliciesMapper {
     };
   }
 
-  /** Fill {{placeholders}} in rule text from the current settings, so numbers live in exactly one place. */
   public toRules(rows: RuleRow[], settings: SettingRow[]): PolicyRule[] {
     const values = new Map(settings.map((row) => [row.key, row.value]));
     return rows.map((row) => ({

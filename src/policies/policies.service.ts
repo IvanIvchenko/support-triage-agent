@@ -10,10 +10,6 @@ export class PoliciesService implements PolicyTools {
     private readonly mapper: PoliciesMapper,
   ) {}
 
-  /**
-   * Everything one ticket needs from the policy, in one round of reads that run together. The agent loads it
-   * once and works from memory, so a slow or remote database costs one wait per ticket, not one per lookup.
-   */
   public async loadSnapshot(): Promise<PolicySnapshot> {
     const [settings, categoryRules, rules] = await Promise.all([
       this.repository.findSettings(),
@@ -23,9 +19,8 @@ export class PoliciesService implements PolicyTools {
     return { config: this.mapper.toConfig(settings, categoryRules), rules: this.mapper.toRules(rules, settings) };
   }
 
-  /** Fail fast at startup if the code refers to a rule id the database does not have, or a setting is missing. */
   public async assertRulesExist(ids: readonly string[]): Promise<void> {
-    const { rules } = await this.loadSnapshot(); // also validates the required settings
+    const { rules } = await this.loadSnapshot();
     const known = new Set(rules.map((rule) => rule.id));
     const missing = ids.filter((id) => !known.has(id));
     if (missing.length > 0) {

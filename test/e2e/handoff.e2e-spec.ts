@@ -24,7 +24,7 @@ describe('handoff brief for human reviewers', () => {
     expect(first).toMatchObject({ id: 'R3', source: 'cited' });
     expect(first?.text).toContain('non-refundable');
     expect(rest.every((p) => p.source === 'suggested' && p.id !== 'R3')).toBe(true);
-    expect(rest.map((p) => p.id)).not.toContain('R6'); // "refund" alone must not suggest unrelated rules
+    expect(rest.map((p) => p.id)).not.toContain('R6');
   });
 
   it('carries the amount rule for a high-value refund, with the current limit filled in', async () => {

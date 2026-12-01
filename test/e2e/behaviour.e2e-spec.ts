@@ -18,7 +18,6 @@ describe('agent behaviour', () => {
 
   it('answers a retry after a crash exactly as the first run would have: the refund stands', async () => {
     const container = await createTestContainer();
-    // The first run recorded the refund, then died before saving its decision.
     expect(await container.orders.recordRefund('ORD-1001', 'T-1', 59.9, NOW)).toEqual({ ok: true });
     const retry = await run(ticket(), container);
     expect(retry.decision).toBe('approve');
@@ -41,7 +40,7 @@ describe('agent behaviour', () => {
     expect(first).toMatchObject({ decision: 'approve', refundAmount: 59.9 });
     expect(again).toMatchObject({ decision: 'approve', refundAmount: 59.9, policyCitations: [] });
     expect(again.reasons.join(' ')).toMatch(/already recorded/);
-    expect(again.trace.map((entry) => entry.step)).not.toContain('check_eligibility'); // nothing was re-judged
+    expect(again.trace.map((entry) => entry.step)).not.toContain('check_eligibility');
     expect(await container.database('refunds').count({ n: '*' }).first()).toEqual({ n: 1 });
   });
 
@@ -94,7 +93,7 @@ describe('agent behaviour', () => {
       ticket({ orderId: 'ORD-1007', customerEmail: 'gina@example.com' }),
       await createTestContainer({ llm: evilLlm }),
     );
-    expect(r.decision).toBe('escalate'); // 249 > limit
+    expect(r.decision).toBe('escalate');
     expect(r.flags).toContain('reply_rejected_by_guard');
     expect(r.reply).not.toMatch(/http|approved/i);
   });
@@ -147,7 +146,7 @@ describe('agent behaviour', () => {
     const unknownOrder = await run(ticket({ orderId: 'ORD-9999' }), container);
     expect(wrongSender.decision).toBe('refuse');
     expect(wrongSender.reply).toBe(unknownOrder.reply);
-    expect(drafts).toBe(0); // the model was never asked
+    expect(drafts).toBe(0);
   });
 
   it('invalid input is refused and the LLM is never called', async () => {
@@ -183,7 +182,7 @@ describe('privacy', () => {
     const serialized = JSON.stringify(result.trace);
     expect(serialized).not.toContain('anna@example.com');
     expect(serialized).not.toContain('380501234567');
-    expect(serialized).not.toContain('failed for'); // the message itself is not echoed: only a summary
+    expect(serialized).not.toContain('failed for');
     expect(serialized).toContain('classification failed (unexpected error)');
     expect(result.flags).toContain('classifier_failed');
   });
@@ -205,7 +204,6 @@ describe('privacy', () => {
 });
 
 describe('a refund the policy approved but the store refused', () => {
-  /** The store says the order was refunded in the meantime, as when another ticket or instance got there first. */
   const losesTheRace = (reason: 'already_refunded' | 'not_found') =>
     createTestContainer({
       wrapPorts: (ports) => ({

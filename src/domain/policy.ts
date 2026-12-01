@@ -1,6 +1,5 @@
 import type { Order } from './order.js';
 
-/** Rule ids the code refers to directly. PolicyStore checks at startup that every one exists in the database. */
 export const RULE = {
   ALREADY_REFUNDED: 'R6',
   IDENTITY: 'R7',
@@ -8,14 +7,12 @@ export const RULE = {
   OUT_OF_SCOPE: 'S3',
 } as const;
 
-/** A policy rule as stored in the database, with {{placeholders}} already filled from the current settings. */
 export interface PolicyRule {
   id: string;
   title: string;
   text: string;
 }
 
-/** How a rule is shown to the reply model and quoted in a reply. */
 export const ruleNote = (rule: PolicyRule): string => `${rule.id} ${rule.title}: ${rule.text}`;
 
 export interface CategoryRule {
@@ -24,7 +21,6 @@ export interface CategoryRule {
   reason: string;
 }
 
-/** The numbers and category rules that drive eligibility. Read from the database on every use, so edits take effect. */
 export interface PolicyConfig {
   returnWindow: { days: number; ruleId: string };
   defectWindow: { days: number; ruleId: string };

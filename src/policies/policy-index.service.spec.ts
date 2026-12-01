@@ -4,7 +4,6 @@ import { createTestContainer } from '../../test/support/helpers.js';
 import { selectHits, type Embedder } from '../domain/index.js';
 import { HashEmbedder } from '../embeddings/hash.embedder.js';
 
-/** The hash embedder, counting how many texts it was asked to embed. */
 function countingEmbedder() {
   const inner = new HashEmbedder();
   const embed = vi.fn((texts: readonly string[]) => inner.embed(texts));
@@ -37,9 +36,9 @@ describe('PolicyIndexService', () => {
   it('embeds every rule the first time and none again while the rules are unchanged', async () => {
     const { container, rules, embedded } = await setup();
     await container.policySearch.search('software license', rules);
-    expect(embedded()).toHaveLength(rules.length + 1); // each rule once, and the query
+    expect(embedded()).toHaveLength(rules.length + 1);
     await container.policySearch.search('software license', rules);
-    expect(embedded()).toHaveLength(rules.length + 2); // only the query
+    expect(embedded()).toHaveLength(rules.length + 2);
   });
 
   it('embeds again only the rule whose text changed, and finds it by its new words', async () => {
@@ -74,6 +73,6 @@ describe('PolicyIndexService', () => {
       embedder: { ...other.embedder, name: 'another-model' },
     });
     await container2.policySearch.search('software license', rules);
-    expect(other.embedded()).toHaveLength(rules.length + 1); // every rule embedded again by the new model
+    expect(other.embedded()).toHaveLength(rules.length + 1);
   });
 });

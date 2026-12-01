@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestContainer, ticket } from '../../test/support/helpers.js';
 
-/** The part of a run after a reviewer is asked: which answer a resume used. */
 async function paused() {
   const container = await createTestContainer();
-  const raw = ticket({ ticketId: 'T-A1', orderId: 'ORD-1002', customerEmail: 'ben@example.com' }); // over the limit
+  const raw = ticket({ ticketId: 'T-A1', orderId: 'ORD-1002', customerEmail: 'ben@example.com' });
   const pending = await container.agent.run(raw, { reviewId: 'T-A1:abc' });
   const record = (await container.reviews.find('T-A1:abc'))!;
   return { container, pending, record };
@@ -19,7 +18,7 @@ describe('AgentService review runs', () => {
     expect(pending).toMatchObject({ decision: 'escalate', review: { status: 'pending' } });
     expect(record).toMatchObject({ status: 'pending', ticketId: 'T-A1' });
 
-    const done = await container.agent.run(ticket({ ticketId: 'T-A2' }), { reviewId: 'T-A2:abc' }); // approved outright
+    const done = await container.agent.run(ticket({ ticketId: 'T-A2' }), { reviewId: 'T-A2:abc' });
     expect(done.review).toBeUndefined();
     expect(await container.reviews.find('T-A2:abc')).toBeUndefined();
   });
@@ -45,7 +44,7 @@ describe('AgentService review runs', () => {
       const { container, record } = await paused();
       await container.agent.resume(record, approve);
 
-      const again = await container.agent.resume(record, deny); // the saved run is still there until it is discarded
+      const again = await container.agent.resume(record, deny);
       expect(again.consumed).toBe(false);
       expect(again.result).toMatchObject({ decision: 'approve', review: { status: 'approved', reviewer: 'Maria' } });
       expect(await container.database('refunds').count({ n: '*' }).first()).toEqual({ n: 1 });
@@ -57,7 +56,7 @@ describe('AgentService review runs', () => {
         let failures = 1;
         const real = container.orders.recordRefund.bind(container.orders);
         container.orders.recordRefund = async (...args) => {
-          if (failures-- > 0) throw new Error('database unavailable'); // after Maria's answer was taken
+          if (failures-- > 0) throw new Error('database unavailable');
           return real(...args);
         };
         await expect(container.agent.resume(record, approve)).rejects.toThrow('database unavailable');
@@ -100,7 +99,7 @@ describe('AgentService review runs', () => {
     it('is returned as it was given when the ticket comes again, without running anything', async () => {
       const { container, pending, record } = await paused();
       const { result } = await container.agent.resume(record, deny);
-      await container.reviews.begin(record.reviewId); // the approvals service would have done this
+      await container.reviews.begin(record.reviewId);
       await container.reviews.resolve(record.reviewId, deny, result);
 
       const raw = ticket({ ticketId: 'T-A1', orderId: 'ORD-1002', customerEmail: 'ben@example.com' });
@@ -118,13 +117,13 @@ describe('AgentService review runs', () => {
       const { container, record } = await paused();
       const raw = ticket({ ticketId: 'T-A1', orderId: 'ORD-1002', customerEmail: 'ben@example.com' });
       const waiting = await container.agent.run(raw, { reviewId: record.reviewId });
-      expect(waiting.review?.status).toBe('pending'); // still waiting: run again, replacing its own review
+      expect(waiting.review?.status).toBe('pending');
 
       const { result } = await container.agent.resume((await container.reviews.find(record.reviewId))!, approve);
       await container.reviews.begin(record.reviewId);
       await container.reviews.resolve(record.reviewId, approve, result);
       const approved = await container.agent.run(raw, { reviewId: record.reviewId });
-      expect(approved).toMatchObject({ decision: 'approve' }); // the refund it got, not a stored denial
+      expect(approved).toMatchObject({ decision: 'approve' });
     });
   });
 });

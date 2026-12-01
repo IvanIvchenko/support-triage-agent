@@ -20,7 +20,7 @@ describe('DraftReplyNode', () => {
   it('uses the model draft when it passes the guard', async () => {
     const update = await new DraftReplyNode(fakeLlm()).execute(replyState());
     expect(update.reply).toBe('Hello, we cannot refund this order.');
-    expect(update.replyFlags).toEqual([]); // a good draft clears what an earlier draft was flagged for
+    expect(update.replyFlags).toEqual([]);
   });
 
   it('falls back to the template, and says so, when the guard rejects the draft', async () => {

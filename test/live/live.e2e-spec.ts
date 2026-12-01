@@ -4,7 +4,6 @@ import { ConfigService } from '../../src/config/config.service.js';
 import { AnthropicLlmService } from '../../src/llm/anthropic.service.js';
 import { createTestContainer, run, ticket } from '../support/helpers.js';
 
-// Opt-in: LIVE=1 ANTHROPIC_API_KEY=... npm run test:live   (a key in .env works too)
 const config = ConfigService.fromEnv();
 const live = Boolean(process.env.LIVE) && Boolean(config.get('ANTHROPIC_API_KEY'));
 

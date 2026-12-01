@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { withRetry } from './retry.util.js';
 
-/** Collects the waits instead of sleeping. */
 const harness = (random = () => 0) => {
   const waits: number[] = [];
   return { waits, options: { sleep: async (ms: number) => void waits.push(ms), random } };
@@ -27,7 +26,7 @@ describe('withRetry', () => {
         { retries: 2, ...options },
       ),
     ).rejects.toThrow('failure 3');
-    expect(calls).toBe(3); // the first attempt plus two retries
+    expect(calls).toBe(3);
   });
 
   it('returns a later success', async () => {

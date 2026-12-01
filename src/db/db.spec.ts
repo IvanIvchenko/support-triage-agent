@@ -74,13 +74,13 @@ describe('database', () => {
       amount: 59.9,
     });
     expect((await store.recordRefund('ORD-1001', 'T-10', 59.9, NOW)).ok).toBe(false);
-    expect(await countRows(db, 'refunds')).toBe(1); // the failed second attempt left nothing behind
+    expect(await countRows(db, 'refunds')).toBe(1);
     await db.destroy();
   });
 
   it('refuses to start against a database whose rules do not match the code', async () => {
     const container = await createTestContainer();
-    await container.database('policy_rules').where({ id: 'R7' }).del(); // nothing references R7
+    await container.database('policy_rules').where({ id: 'R7' }).del();
     await expect(container.verify()).rejects.toThrow(/R7/);
     await container.close();
   });
@@ -125,7 +125,7 @@ describe('seeding', () => {
       });
       await first.destroy();
 
-      const again = await openDatabase(path); // asking for demo data now must not mix it with the real orders
+      const again = await openDatabase(path);
       expect(await again('orders').pluck('order_id')).toEqual(['ORD-5000']);
       await again.destroy();
     });
@@ -172,7 +172,6 @@ describe('migrations', () => {
 });
 
 describe('004: quotable policy text', () => {
-  /** How each reworded rule read before, as shipped. */
   const SHIPPED: Record<string, string> = {
     R2: 'Items that arrive defective or not as described may be refunded within {{defect_window_days}} days of delivery. After {{return_window_days}} days the claim cannot be checked automatically: escalate it to a human.',
     R3: 'Digital goods and software licenses are non-refundable once delivered, except where required by law (escalate to a human).',
@@ -233,7 +232,7 @@ describe('a SQLite file', () => {
       expect(await second.orders.lookupOrder('ORD-1001', 'anna@example.com')).toMatchObject({
         order: { refunded: true },
       });
-      expect((await second.policies.loadSnapshot()).config.returnWindow.days).toBe(45); // edit survived the reseed
+      expect((await second.policies.loadSnapshot()).config.returnWindow.days).toBe(45);
       await second.close();
     });
   });
@@ -250,8 +249,8 @@ describe('a SQLite file', () => {
       old.close();
 
       const db = await openDatabase(path);
-      expect(await db.schema.hasTable('pending_reviews')).toBe(true); // the tables it lacked were added
-      expect(await countRows(db, 'decisions')).toBe(1); // and its rows were kept
+      expect(await db.schema.hasTable('pending_reviews')).toBe(true);
+      expect(await countRows(db, 'decisions')).toBe(1);
       await db.destroy();
     });
   });

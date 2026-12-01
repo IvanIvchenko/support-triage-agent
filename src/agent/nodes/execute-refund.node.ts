@@ -4,10 +4,6 @@ import { needs } from '../needs.util.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/**
- * The only side-effecting node. Reachable only on `approve`. If the store refuses (the order was refunded in the
- * meantime), the decision and its whole explanation are replaced by `refundFailureOutcome`.
- */
 export class ExecuteRefundNode implements AgentNode {
   public constructor(
     private readonly orders: OrderTools,

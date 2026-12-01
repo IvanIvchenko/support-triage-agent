@@ -14,11 +14,6 @@ import { QUOTABLE_DECISIONS, STEP } from '../constants.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/**
- * Draft the reply with the LLM, given the decision's facts and, as background, the rules the search retrieved. Run
- * the output guard, fall back to a template on any problem. Two cases never reach the model at all: input that did
- * not validate (nothing trustworthy to show it) and a refusal.
- */
 export class DraftReplyNode implements AgentNode {
   private readonly logger = new Logger(DraftReplyNode.name);
 
@@ -28,24 +23,17 @@ export class DraftReplyNode implements AgentNode {
     const decision = state.decision ?? 'refuse';
     const template: TemplateContext = {
       decision,
-      facts: state.facts, // never the internal reasons: they are written for the reviewer
+      facts: state.facts,
       policyNotes: state.policyNotes,
       refundAmount: state.refundAmount,
     };
 
     if (!state.ticket) return this.fixed(state, template, 'template (invalid input)');
-    // A refusal is the same words for every ticket, byte for byte: a wrong sender and an unknown order must not be
-    // told apart, and a model would word them differently.
     if (decision === 'refuse') return this.fixed(state, template, 'template (refusals are fixed text)');
 
     return this.draft(state, { ...template, ticket: state.ticket, relatedPolicies: this.retrieved(state) });
   }
 
-  /**
-   * The retrieved rules the model may draw on: those both search signals found that the decision did not already
-   * cite. Only where a rule may be quoted at all (a verified order, a decision that explains itself) and only on the
-   * first reply: after a human review the reply restates the outcome, not the customer's question.
-   */
   private retrieved(state: AgentState): string[] {
     const quotable = state.lookup === 'found' && state.decision !== undefined && QUOTABLE_DECISIONS.has(state.decision);
     if (!quotable || state.review) return [];
@@ -77,7 +65,6 @@ export class DraftReplyNode implements AgentNode {
       });
       if (problems.length === 0) return { reply: draft, replyFlags: [], trace: trace(true, 'reply drafted', usage) };
 
-      // Debug level only: the draft is model output about a customer, kept out of the normal logs and the trace.
       this.logger.debug('reply draft rejected', { ticketId: context.ticket.ticketId, problems, draft });
       return {
         reply: fallback,

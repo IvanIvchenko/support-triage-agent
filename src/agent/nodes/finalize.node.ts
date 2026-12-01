@@ -3,7 +3,6 @@ import { Logger } from '../../shared/logger/logger.js';
 import { MAX_TICKET_ID_LENGTH, UNKNOWN_TICKET_ID } from '../constants.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/** Assemble the final result, validate it against the schema, and write it to the audit trail. */
 export class FinalizeNode implements AgentNode {
   private readonly logger = new Logger(FinalizeNode.name);
 
@@ -41,7 +40,6 @@ export class FinalizeNode implements AgentNode {
     try {
       await this.audit.record(result, this.now());
     } catch (error) {
-      // The decision is still returned; the failure is visible in the flags and logs.
       this.logger.error('audit write failed', { ticketId, err: String(error) });
       result.flags.push(FLAG.AUDIT_FAILED);
     }
@@ -49,7 +47,6 @@ export class FinalizeNode implements AgentNode {
     return { result };
   }
 
-  /** Totals over the model calls in the trace. A call that failed has no usage in the trace; its attempts are in the logs. */
   private usageOf(state: AgentState) {
     const calls = state.trace.filter((entry) => entry.llm);
     return {
@@ -60,14 +57,12 @@ export class FinalizeNode implements AgentNode {
     };
   }
 
-  /** Best-effort ticket id even when validation failed (capped, string-only). */
   private ticketIdOf(state: AgentState): string {
     if (state.ticket) return state.ticket.ticketId;
     const raw = state.raw as { ticketId?: unknown } | null;
     return typeof raw?.ticketId === 'string' ? raw.ticketId.slice(0, MAX_TICKET_ID_LENGTH) : UNKNOWN_TICKET_ID;
   }
 
-  /** For escalations: the cited rules first, then search suggestions not already cited. */
   private buildHandoff(state: AgentState): Handoff {
     const cited = pickRules(state.policies?.rules ?? [], [...new Set(state.citations)]);
     const citedIds = new Set(cited.map((rule) => rule.id));

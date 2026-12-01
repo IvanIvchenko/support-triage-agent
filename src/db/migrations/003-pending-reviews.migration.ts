@@ -4,12 +4,6 @@ const REVIEW_STATUSES = ['pending', 'deciding', 'resolved'];
 
 type Handle = Database | Transaction;
 
-/**
- * Runs paused for a human. `pending_reviews` has one row per escalation a reviewer can settle (what the reviewer sees,
- * and which graph thread to resume). `graph_checkpoints` and `graph_writes` are LangGraph's saved state for those
- * threads, written by `KnexCheckpointSaver` and deleted when the review is answered. Each table is created only if
- * it is missing, like the first migration.
- */
 export const pendingReviews: Migration = {
   name: '003-pending-reviews',
 

@@ -3,10 +3,6 @@ import { STEP, TOOL } from '../constants.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/**
- * Tool call: loadPolicySnapshot. Reads the policy once, so the rest of the run (search, eligibility, citations,
- * reviewer handoff) works from memory. Only runs for valid tickets: invalid input never touches the database.
- */
 export class LoadPoliciesNode implements AgentNode {
   public constructor(private readonly policies: PolicyTools) {}
 

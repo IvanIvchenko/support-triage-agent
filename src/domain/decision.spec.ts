@@ -56,7 +56,7 @@ describe('decideOutcome (pure policy)', () => {
     for (const quote of [null, 'Please refund me in full', 'The headphones are lovely']) {
       expect(withQuote(quote), String(quote)).toMatchObject({ decision: 'escalate', refundAmount: 0, citations: [] });
     }
-    expect(decideOutcome({ ...base, ticket: undefined }).decision).toBe('escalate'); // fails closed
+    expect(decideOutcome({ ...base, ticket: undefined }).decision).toBe('escalate');
   });
   it('tells the customer the same thing whichever way verification failed', () => {
     const facts = (lookup: 'not_found' | 'email_mismatch') =>
@@ -115,7 +115,7 @@ describe('decideOutcome (pure policy)', () => {
     for (const lookup of ['not_found', 'email_mismatch'] as const) {
       const o = decideOutcome({ ...base, lookup, order: undefined });
       expect(o).toMatchObject({ decision: 'refuse', refundAmount: 0 });
-      expect(o.facts.join(' ')).not.toMatch(/ORD-|Lamp|email_mismatch|not_found/); // nothing about the order
+      expect(o.facts.join(' ')).not.toMatch(/ORD-|Lamp|email_mismatch|not_found/);
     }
   });
   it('fails closed when expected data is missing', () => {

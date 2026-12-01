@@ -15,8 +15,8 @@ const { values } = parseArgs({
   options: {
     file: { type: 'string', short: 'f' },
     samples: { type: 'boolean' },
-    now: { type: 'string' }, // fixed clock for reproducible runs
-    db: { type: 'string' }, // SQLite file to use (default: DATABASE_PATH, else a fresh in-memory database)
+    now: { type: 'string' },
+    db: { type: 'string' },
     json: { type: 'boolean' },
   },
 });
@@ -24,7 +24,7 @@ const { values } = parseArgs({
 const config = ConfigService.fromEnv();
 Logger.configure(config.get('LOG_LEVEL'));
 const llm = createLlm(config);
-const embedder = createEmbedder(config); // once, so the model loads once however many containers a run makes
+const embedder = createEmbedder(config);
 const now = new Date(values.now ?? (values.samples ? SAMPLES_CLOCK : Date.now()));
 const newContainer = async (databasePath: string) =>
   createContainer({
@@ -35,7 +35,6 @@ const newContainer = async (databasePath: string) =>
     now: () => now,
   });
 
-/** Samples mode gives every ticket a fresh in-memory database so runs are independent. Otherwise one is shared. */
 const sharedContainer = values.samples
   ? undefined
   : await newContainer(values.db ?? config.get('DATABASE_PATH') ?? ':memory:');
@@ -76,13 +75,11 @@ async function runSamples(): Promise<number> {
 }
 
 if (values.samples) {
-  // Not process.exit: ending the process by force while the embedding model's runtime is loaded can abort it on some
-  // systems (exit code 134), so the exit code is set and the process ends by itself.
   process.exitCode = (await runSamples()) ? 1 : 0;
 } else if (values.file) {
   const parsed = JSON.parse(readFileSync(values.file, 'utf8'));
-  print(await run(parsed?.input ?? parsed)); // accepts a sample file or a bare ticket
-  await sharedContainer?.close(); // otherwise the connection pool keeps the process alive
+  print(await run(parsed?.input ?? parsed));
+  await sharedContainer?.close();
 } else {
   console.error(
     'Usage: npm start -- --file samples/01-refund-approved.json [--json] [--db data/store.db]\n       npm run samples',

@@ -43,7 +43,7 @@ describe('ApplyReviewNode', () => {
     const update = await new ApplyReviewNode(orders, () => NOW).execute(reviewed(approved));
 
     expect(update).toMatchObject({ decision: 'deny', refundAmount: 0, citations: ['R6'] });
-    expect(update.review).toBeUndefined(); // `review` stays what the reviewer said; `decision` is the outcome
+    expect(update.review).toBeUndefined();
     expect(update.trace?.[1]).toMatchObject({ step: 'execute_refund', ok: false, detail: 'already_refunded' });
   });
 
@@ -103,7 +103,7 @@ describe('ApplyReviewNode', () => {
         order: { ...big, refunded: true, refundedByTicket: 'T-1' },
       });
       expect(await run()).toMatchObject({ decision: 'approve', refundAmount: 149 });
-      expect(recordRefund).toHaveBeenCalledTimes(1); // accepted again, not paid twice
+      expect(recordRefund).toHaveBeenCalledTimes(1);
     });
 
     it('sends it back to a person when the order can no longer be found for this sender', async () => {

@@ -54,7 +54,7 @@ describe('ApprovalsService.decide', () => {
     expect(resume).toHaveBeenCalledWith(expect.objectContaining({ threadId: 'thread' }), approve);
     expect(await container.reviews.list()).toEqual([]);
     expect(await recorded(container)).toMatchObject({ status: 'resolved', decision: 'approve', reviewer: 'Maria' });
-    expect((await container.reviews.find('T-1:abc'))?.finalResult).toEqual(finalResult); // kept, so a denial can be replayed
+    expect((await container.reviews.find('T-1:abc'))?.finalResult).toEqual(finalResult);
     expect(discard).toHaveBeenCalledWith(expect.objectContaining({ threadId: 'thread' }));
   });
 
@@ -77,8 +77,6 @@ describe('ApprovalsService.decide', () => {
 
   describe('when an earlier answer was already applied (money may have moved on it)', () => {
     it('records the answer that was applied, not the one just given, and tells the caller theirs was not used', async () => {
-      // Maria approved and the payment went through, but recording failed. Boris now says no; the run carries on
-      // with Maria's approval and returns it.
       const { container, discard, service } = await setup(
         vi.fn(async () => resumed(approvedBy('Maria', 'phoned us'), false)),
       );
@@ -102,7 +100,7 @@ describe('ApprovalsService.decide', () => {
         code: 'REVIEW_ALREADY_ANSWERED',
         message: expect.stringContaining('which says the same as yours'),
       });
-      expect(await recorded(container)).toMatchObject({ decision: 'approve', reviewer: 'Maria' }); // who it really was
+      expect(await recorded(container)).toMatchObject({ decision: 'approve', reviewer: 'Maria' });
     });
 
     it('does not say so when the answer given was the one used', async () => {

@@ -18,7 +18,7 @@ describe('ExecuteRefundNode', () => {
     const { orders, recordRefund } = fakeOrders({ found: true, order });
     const update = await new ExecuteRefundNode(orders, () => NOW).execute(refundState);
     expect(recordRefund).toHaveBeenCalledWith('ORD-1001', 'T-1', 59.9, NOW);
-    expect(update.decision).toBeUndefined(); // the approval stands
+    expect(update.decision).toBeUndefined();
     expect(update.trace?.[0]).toMatchObject({ ok: true, tool: 'recordRefund' });
   });
 

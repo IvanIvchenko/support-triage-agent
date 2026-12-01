@@ -8,10 +8,6 @@ import { Logger } from '../shared/logger/logger.js';
 
 const logger = new Logger('LlmFactory');
 
-/**
- * Claude when a key is configured. Without one: the deterministic mock (offline, no cost), or, when REQUIRE_LLM is
- * on (the default in production), a startup failure, so a missing key can never quietly downgrade a live service.
- */
 export function createLlm(configService: ConfigService): LLM {
   if (!configService.get('ANTHROPIC_API_KEY')) {
     if (configService.get('REQUIRE_LLM')) {

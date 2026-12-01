@@ -15,7 +15,7 @@ const runCli = (...args: string[]) =>
 describe('triage CLI', () => {
   it('prints the decision for one ticket and exits by itself', () => {
     const run = runCli('--file', sample('01-refund-approved.json'), '--now', '2026-11-04');
-    expect(run.error).toBeUndefined(); // a hung process would have been killed by the timeout
+    expect(run.error).toBeUndefined();
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Ticket T-001: APPROVE');
   });

@@ -26,7 +26,7 @@ describe('TransformersEmbedder (with a stand-in for the model)', () => {
 
     await expect(embedder.embed(['a'])).rejects.toMatchObject({ code: 'EMBEDDING_FAILED' });
     await expect(embedder.embed(['a'])).rejects.toMatchObject({ code: 'EMBEDDING_FAILED' });
-    expect(load).toHaveBeenCalledTimes(1); // the second call did not touch the network
+    expect(load).toHaveBeenCalledTimes(1);
 
     broken = false;
     clock = RETRY_AFTER_FAILURE_MS;

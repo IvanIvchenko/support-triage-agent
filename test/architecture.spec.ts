@@ -4,18 +4,6 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-/*
- * Dependency rules, enforced.
- *
- *   domain  <-  shared, config, guardrails, db  <-  orders, policies, audit, llm, health, tickets  <-  agent
- *                                                                                                       <- entry points
- *
- * Features never import each other's internals, and the inner layers know nothing about SQLite, Fastify, the
- * model SDK or the graph library. That is what lets the agent and the HTTP layer run against plain fakes.
- * Entry points (src/*.ts, cli/) are the only code allowed to wire concrete classes together.
- * If this test fails, a dependency went the wrong way.
- */
-
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
 
 function listFiles(dir: string): string[] {
@@ -29,9 +17,9 @@ function listFiles(dir: string): string[] {
 }
 
 interface Import {
-  from: string; // path relative to src, e.g. "agent/nodes/gather.node.ts"
-  spec: string; // as written
-  target?: string; // resolved path relative to src, without extension; undefined for packages
+  from: string;
+  spec: string;
+  target?: string;
 }
 
 function importsOf(file: string): Import[] {
@@ -49,14 +37,11 @@ function importsOf(file: string): Import[] {
 
 const all = listFiles(SRC).flatMap(importsOf);
 
-/** The folder a file lives in, or "(root)" for files directly under src. */
 const layerOf = (path: string) => (path.includes('/') ? path.split('/')[0]! : '(root)');
 
-/** Entry points wire everything together and may import anything. */
 const ENTRY_LAYERS = new Set(['(root)', 'cli']);
 const isEntryPoint = (file: string) => ENTRY_LAYERS.has(layerOf(file));
 
-/** Which other layers each layer may import from. A layer missing here may not be imported from at all. */
 const ALLOWED_LAYERS: Record<string, string[]> = {
   domain: [],
   shared: [],
@@ -75,7 +60,6 @@ const ALLOWED_LAYERS: Record<string, string[]> = {
   agent: ['domain', 'guardrails', 'llm', 'shared'],
 };
 
-/** Third-party packages each layer may use. `node:*` built-ins are listed as "node:". */
 const ALLOWED_PACKAGES: Record<string, string[]> = {
   domain: ['zod'],
   shared: ['pino', 'fastify', 'node:'],
@@ -94,7 +78,6 @@ const ALLOWED_PACKAGES: Record<string, string[]> = {
   agent: ['@langchain/langgraph', 'node:'],
 };
 
-/** Imports that break the layer rules, as readable strings. */
 function layerViolations(imports: Import[]): string[] {
   return imports
     .filter((imp) => imp.target && !isEntryPoint(imp.from))
@@ -114,7 +97,6 @@ const packageName = (spec: string) =>
       ? spec.split('/').slice(0, 2).join('/')
       : spec.split('/')[0]!;
 
-/** Package imports a layer is not allowed to make, as readable strings. */
 function packageViolations(imports: Import[]): string[] {
   return imports
     .filter((imp) => !imp.target && !isEntryPoint(imp.from))
@@ -138,7 +120,7 @@ describe('architecture: layers only depend inward', () => {
       (imp) =>
         (layerOf(imp.from) === 'agent' || layerOf(imp.from) === 'tickets') &&
         /\.(repository|service|mapper)$/.test(imp.target ?? '') &&
-        layerOf(imp.target!) !== layerOf(imp.from), // inside a feature, using its own service is fine
+        layerOf(imp.target!) !== layerOf(imp.from),
     );
     expect(concrete.map((imp) => `${imp.from} imports ${imp.spec}`)).toEqual([]);
   });
@@ -156,7 +138,6 @@ describe('architecture: infrastructure stays where it belongs', () => {
     expect(users('@huggingface/transformers')).toEqual(['embeddings']);
     expect(users('sqlite-vec')).toEqual(['db']);
     expect(users('@langchain/langgraph').sort()).toEqual(['agent', 'db']);
-    // In db/ only the checkpoint saver, which implements the library's storage interface, may touch it.
     const dbFiles = all
       .filter((imp) => /^@langchain\//.test(imp.spec) && layerOf(imp.from) === 'db')
       .map((imp) => imp.from);
@@ -173,14 +154,8 @@ describe('architecture: infrastructure stays where it belongs', () => {
   });
 });
 
-/** `throw new X(...)` for any error class but BusinessLogicError. Rethrowing a caught `error` is not matched. */
 const throwsRawError = (text: string) => /throw new (?!BusinessLogicError\b)\w*Error\(/.test(text);
 
-/**
- * The only place allowed to throw a raw error, with its reason. The usual rule stands: an error that can reach a
- * caller is a BusinessLogicError with an ErrorCodes entry, so the error filter can answer with `{ code, message }`.
- * That layer cannot import `shared/`, and what it throws is a programming mistake, never a business outcome.
- */
 const RAW_ERRORS_ALLOWED: Record<string, string> = {
   'db/knex-checkpoint.saver.ts': "misuse of LangGraph's checkpointer interface by the library's caller (no thread_id)",
 };
@@ -221,7 +196,6 @@ describe('architecture: code conventions', () => {
   });
 
   it('the order id format is written once, in domain/constants.ts', () => {
-    // A second copy is how the reply guard could stop recognising ids that validation still accepts.
     const offenders = files
       .filter((file) => file.path !== 'domain/constants.ts' && /ORD-(\\d|\d|\[)/.test(file.text))
       .map((file) => file.path);

@@ -11,10 +11,6 @@ import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
 import { ErrorCodes } from '../shared/errors/error-codes.js';
 import { Logger } from '../shared/logger/logger.js';
 
-/**
- * A person's yes or no on an escalation the agent paused. The database lets exactly one decision through, so two
- * reviewers (or a double click) cannot both act: the second gets a conflict, and the refund step is guarded anyway.
- */
 export class ApprovalsService {
   private readonly logger = new Logger(ApprovalsService.name);
 
@@ -33,14 +29,6 @@ export class ApprovalsService {
     return review;
   }
 
-  /**
-   * Apply the answer to the paused run and record it.
-   *
-   * The review is recorded with the answer the run actually applied, which is not always this one: if an earlier
-   * attempt already applied someone else's answer and failed later (money may have moved on it), a retry carries on
-   * with that answer. The caller is then told, even if their answer says the same, so nobody believes they decided.
-   * A reviewer retrying their own answer after a failure is told nothing: it is theirs.
-   */
   public async decide(reviewId: string, raw: unknown): Promise<Result> {
     const answer = reviewAnswerSchema.safeParse(raw);
     if (!answer.success) {
@@ -63,10 +51,10 @@ export class ApprovalsService {
     let consumed: boolean;
     try {
       ({ result, consumed } = await this.agent.resume(review, answer.data));
-      applied = this.appliedAnswer(result, answer.data); // what the run says it used: the truth, not this call's input
+      applied = this.appliedAnswer(result, answer.data);
       await this.reviews.resolve(reviewId, applied, result);
     } catch (error) {
-      await this.reviews.release(reviewId); // not recorded: let it be answered again (the saved run is still there)
+      await this.reviews.release(reviewId);
       throw error;
     }
     await this.forget(review);
@@ -81,7 +69,6 @@ export class ApprovalsService {
     return result;
   }
 
-  /** What the run says was decided, as an answer. Falls back to the one given if the result does not say. */
   private appliedAnswer(result: Result, given: ReviewAnswer): ReviewAnswer {
     if (!result.review || result.review.status === 'pending') return given;
     return {
@@ -91,7 +78,6 @@ export class ApprovalsService {
     };
   }
 
-  /** The answer is recorded; leftover saved state is only clutter, so a failure here is logged, not raised. */
   private async forget(review: ReviewRecord): Promise<void> {
     try {
       await this.agent.discard(review);

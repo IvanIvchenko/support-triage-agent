@@ -9,25 +9,17 @@ import { Logger } from '../shared/logger/logger.js';
 type Extract = (texts: string[]) => Promise<number[][]>;
 export type ExtractorLoader = () => Promise<Extract>;
 
-/** Loads the real model into `cacheDir`; downloads it the first time. */
 const loadModel =
   (cacheDir: string): ExtractorLoader =>
   async () => {
     env.cacheDir = cacheDir;
     new Logger(TransformersEmbedder.name).log('loading the embedding model', { model: LOCAL_MODEL, cacheDir });
-    // The library's overloads are too many for the compiler to resolve; the task name fixes the type.
     const extractor = (await pipeline('feature-extraction', LOCAL_MODEL, {
       dtype: 'fp32',
     })) as unknown as FeatureExtractionPipeline;
     return async (texts) => (await extractor(texts, { pooling: 'mean', normalize: true })).tolist() as number[][];
   };
 
-/**
- * A sentence-embedding model (all-MiniLM-L6-v2) running in this process. No API key and no per-call cost. The model
- * (about 25 MB) is downloaded on first use into `cacheDir`; after that it runs offline. Loaded once, on first use.
- * If it fails (no network on the first start), it is not tried again for a minute: a ticket must not wait on a
- * download that is failing, and the policy search it serves is only a suggestion.
- */
 export class TransformersEmbedder implements Embedder {
   public readonly name = LOCAL_MODEL;
   private readonly logger = new Logger(TransformersEmbedder.name);

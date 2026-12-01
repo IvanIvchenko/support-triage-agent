@@ -15,7 +15,6 @@ import { needs } from '../needs.util.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/** Tool calls: searchPolicies (by meaning and words, over the loaded rules) + lookupOrder (ownership-checked). */
 export class GatherNode implements AgentNode {
   private readonly logger = new Logger(GatherNode.name);
 
@@ -60,10 +59,6 @@ export class GatherNode implements AgentNode {
     };
   }
 
-  /**
-   * The rules the customer's questions are about, one search per question. They only suggest policy for a reviewer and
-   * give the reply background: no decision reads them, so a search that fails costs that and nothing else.
-   */
   private async searchPolicies(state: AgentState, questions: readonly string[], rules: readonly PolicyRule[]) {
     const trace = (ok: boolean, detail: string) =>
       step(state, { step: STEP.SEARCH_POLICIES, tool: TOOL.SEARCH_POLICIES, ok, detail });

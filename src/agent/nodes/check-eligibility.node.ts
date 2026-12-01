@@ -4,7 +4,6 @@ import { needs } from '../needs.util.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/** Deterministic refund-eligibility tool, run against the policy snapshot loaded for this ticket. */
 export class CheckEligibilityNode implements AgentNode {
   public constructor(private readonly now: () => Date) {}
 

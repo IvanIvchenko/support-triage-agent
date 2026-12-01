@@ -2,7 +2,6 @@ import type { CategoryRuleRow, RuleRow, SettingRow } from './typedef.js';
 import { TABLE } from '../db/constants.js';
 import type { Database } from '../db/typedef.js';
 
-/** Reads on every call, so a changed row takes effect immediately. */
 export class PoliciesRepository {
   public constructor(private readonly database: Database) {}
 

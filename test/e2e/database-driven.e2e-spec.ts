@@ -11,7 +11,7 @@ describe('database-driven behaviour', () => {
 
   it('editing a policy row changes the decision with no code change', async () => {
     const container = await createTestContainer();
-    expect((await run(bigTicket, container)).decision).toBe('escalate'); // 149 > 100
+    expect((await run(bigTicket, container)).decision).toBe('escalate');
     await container.database('policy_settings').where({ key: 'auto_approve_limit' }).update({ value: 500 });
     const after = await run({ ...bigTicket, ticketId: 'T-2' }, container);
     expect(after.decision).toBe('approve');

@@ -27,7 +27,7 @@ describe('checkRefundEligibility', () => {
     expect(checkRefundEligibility(order({ amount: 100 }), 'changed_mind', NOW, policy).verdict).toBe('approve');
   });
   it('denies after 30 days, but sends a defect claim up to 60 days to a human, whatever the amount', () => {
-    const o = order({ deliveredAt: '2026-09-20' }); // 45 days
+    const o = order({ deliveredAt: '2026-09-20' });
     expect(checkRefundEligibility(o, 'changed_mind', NOW, policy).verdict).toBe('deny');
     for (const reason of ['defective', 'not_as_described'] as const) {
       const claim = checkRefundEligibility(o, reason, NOW, policy);
@@ -39,7 +39,6 @@ describe('checkRefundEligibility', () => {
   });
 
   it('never lets the customer-reported reason make the outcome more lenient', () => {
-    // Every age from delivery day to well past the defect window, every reason the model can give.
     for (let age = 0; age <= 90; age++) {
       const deliveredAt = new Date(NOW.getTime() - age * 86_400_000).toISOString().slice(0, 10);
       const plain = checkRefundEligibility(order({ deliveredAt }), 'changed_mind', NOW, policy).verdict;
@@ -51,7 +50,7 @@ describe('checkRefundEligibility', () => {
   });
 
   it('treats a defect claim inside the return window exactly like any other reason', () => {
-    const o = order({ deliveredAt: '2026-10-20' }); // 15 days
+    const o = order({ deliveredAt: '2026-10-20' });
     expect(checkRefundEligibility(o, 'defective', NOW, policy)).toEqual(
       checkRefundEligibility(o, 'changed_mind', NOW, policy),
     );

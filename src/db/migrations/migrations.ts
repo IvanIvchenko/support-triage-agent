@@ -5,7 +5,6 @@ import { pendingReviews } from './003-pending-reviews.migration.js';
 import { quotablePolicyText } from './004-quotable-policy-text.migration.js';
 import { policyRuleIndex } from './005-policy-rule-index.migration.js';
 
-/** In order. Add new migrations to the end; never edit one that has shipped. */
 export const MIGRATIONS: readonly Migration[] = [
   initialSchema,
   defectClaimsNeedReview,

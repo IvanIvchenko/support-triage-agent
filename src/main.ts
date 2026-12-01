@@ -10,7 +10,6 @@ async function bootstrap(): Promise<void> {
   Logger.configure(config.get('LOG_LEVEL'));
   const logger = new Logger('Main');
 
-  // A server needs state that survives restarts, so unlike the CLI it defaults to a file.
   const databasePath = config.get('DATABASE_PATH') ?? DEFAULT_SERVER_DATABASE_PATH;
   if (databasePath === ':memory:') {
     logger.warn('DATABASE_PATH=:memory: -- refunds and the audit log are lost on restart');
@@ -20,20 +19,16 @@ async function bootstrap(): Promise<void> {
     config,
     database: await openDatabase(databasePath, { seedSampleOrders: config.get('SEED_SAMPLE_ORDERS') }),
   });
-  await container.verify(); // fail fast on a database that doesn't match the code
-  // One instance owns the database, so a review still "deciding" belongs to a process that died: put it back.
+  await container.verify();
   const recovered = container.approvals ? await container.reviews.recover() : 0;
   if (recovered > 0) logger.warn('reviews left mid-answer by a previous run were put back to waiting', { recovered });
   const app = buildServer(container);
 
-  // Graceful shutdown: let in-flight requests finish, then close the database.
   const shutdown = async (signal: string): Promise<void> => {
     logger.log('shutting down', { signal });
     try {
-      await app.close(); // stops accepting, lets in-flight requests finish
+      await app.close();
       await container.close();
-      // Not process.exit: ending the process by force while the embedding model's runtime is loaded can abort it on
-      // some systems (exit code 134). Everything is closed, so the process ends by itself.
       process.exitCode = 0;
     } catch (error) {
       logger.error('error during shutdown', { err: String(error) });

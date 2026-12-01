@@ -9,7 +9,6 @@ import type { Controller } from '../shared/typedef.js';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
-/** Reviewer routes. Everything here needs the shared review token: this is a person with authority over refunds. */
 export class ApprovalsController implements Controller {
   public constructor(
     private readonly service: ApprovalsService,
@@ -34,7 +33,6 @@ export class ApprovalsController implements Controller {
     });
   }
 
-  /** Constant-time comparison, so the token cannot be guessed from response times. */
   private authorise(request: FastifyRequest): void {
     const header = request.headers.authorization ?? '';
     const supplied = header.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';

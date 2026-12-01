@@ -8,7 +8,6 @@ import { buildOutcome, HUMAN_REVIEW_FACTS, orderFact, type Outcome } from './out
 import type { Result } from './result.js';
 import type { Classification } from './ticket.js';
 
-/** What a human reviewer sends back. The reviewer decides yes or no; code decides the amount. */
 export const reviewAnswerSchema = z.object({
   action: z.enum(['approve', 'deny']),
   reviewer: z.string().trim().min(1).max(80),
@@ -16,7 +15,6 @@ export const reviewAnswerSchema = z.object({
 });
 export type ReviewAnswer = z.infer<typeof reviewAnswerSchema>;
 
-/** Flags that mean the ticket cannot be acted on, whatever a reviewer says: no trustworthy order, or a hostile ticket. */
 const BLOCKING_FLAGS: readonly string[] = [
   FLAG.PROMPT_INJECTION_SUSPECTED,
   FLAG.CLASSIFIER_FAILED,
@@ -31,10 +29,6 @@ export interface ReviewInput {
   flags: readonly string[];
 }
 
-/**
- * Whether an escalation is one a reviewer can settle here: a refund request on a verified order, with nothing
- * hostile or ambiguous about the ticket. Anything else is handed to a human outside the agent, as before.
- */
 export function reviewableEscalation(input: ReviewInput): boolean {
   return (
     input.decision === 'escalate' &&
@@ -48,10 +42,6 @@ export function reviewableEscalation(input: ReviewInput): boolean {
 
 const reviewNote = (answer: ReviewAnswer) => `${answer.reviewer}${answer.note ? `: ${answer.note}` : ''}`;
 
-/**
- * What a reviewer's yes or no turns into. The amount is the order's, never anything the reviewer typed, and the
- * customer-facing facts never contain the reviewer's name or note (those are for the audit trail).
- */
 export function reviewedOutcome(answer: ReviewAnswer, order: Order, citations: string[]): Outcome {
   if (answer.action === 'deny') {
     return buildOutcome(
@@ -70,10 +60,6 @@ export function reviewedOutcome(answer: ReviewAnswer, order: Order, citations: s
   );
 }
 
-/**
- * What differs between the order the reviewer was shown and the order as it is when the refund would be paid, if
- * anything that matters for paying it: the amount, the category, or an order that is no longer delivered.
- */
 export function orderChangedSince(before: Order, after: Order): string | undefined {
   if (roundMoney(before.amount) !== roundMoney(after.amount)) {
     return `the amount went from ${before.amount.toFixed(2)} to ${after.amount.toFixed(2)}`;
@@ -83,7 +69,6 @@ export function orderChangedSince(before: Order, after: Order): string | undefin
   return undefined;
 }
 
-/** The reviewer approved, but the order is no longer what they approved: pay nothing and send it back to a person. */
 export function orderChangedOutcome(what: string, order: Order, citations: string[]): Outcome {
   return buildOutcome(
     'escalate',
@@ -99,26 +84,19 @@ export function orderChangedOutcome(what: string, order: Order, citations: strin
 
 export interface ResumedReview {
   result: Result;
-  /**
-   * Whether this call's answer is the one the run used. False when an earlier attempt had already applied an answer
-   * (money may have moved on it) and this call only carried the run to its end: `result.review` then names that answer.
-   */
   consumed: boolean;
 }
 
-/** A run paused for a human: what the reviewer sees, and the graph thread (saved in the database) to resume. */
 export interface NewReview {
   reviewId: string;
   ticketId: string;
   orderId: string;
   threadId: string;
-  /** The escalation as the customer received it, with `review.status` pending. */
   request: Result;
 }
 
 export interface ReviewRecord extends NewReview {
   status: 'pending' | 'deciding' | 'resolved';
-  /** Once resolved: the answer that was applied, and the final result the customer got. */
   answer?: ReviewAnswer;
   finalResult?: Result;
 }
@@ -128,11 +106,9 @@ export interface ReviewSummary {
   ticketId: string;
   summary: string;
   createdAt: Date;
-  /** How many earlier tickets about this order were denied by a reviewer. */
   priorDenials: number;
 }
 
-/** A reviewer's earlier no, on another ticket about the same order. */
 export interface PriorDenial {
   ticketId: string;
   reviewer: string;

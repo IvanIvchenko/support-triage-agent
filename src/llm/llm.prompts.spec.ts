@@ -50,7 +50,7 @@ describe('prompt hygiene', () => {
     const message = buildClassifyMessage({ ticketId: 'T', customerEmail: 'a@b.com', ...(hostile as object) } as never);
     expect(message.startsWith('<untrusted')).toBe(true);
     expect(message.trim().endsWith('</untrusted>')).toBe(true);
-    expect(message.match(/<\/untrusted>/g)).toHaveLength(1); // only the real closing tag survives
+    expect(message.match(/<\/untrusted>/g)).toHaveLength(1);
   });
 
   it('keeps the customer email out of both messages', () => {

@@ -27,10 +27,6 @@ const isEmpty = async (trx: Transaction, table: string): Promise<boolean> => {
   return Number(row?.n ?? 0) === 0;
 };
 
-/**
- * Insert seed data into any table that is still empty. Safe to call on every start.
- * Call it inside the same transaction as the migrations, so the "is it empty?" check and the inserts are one step.
- */
 export async function seedIfEmpty(trx: Transaction, options: OpenOptions = {}): Promise<void> {
   if (await isEmpty(trx, 'policy_rules')) {
     const policy = policySeedSchema.parse(readJson('policy.json'));
@@ -48,7 +44,6 @@ export async function seedIfEmpty(trx: Transaction, options: OpenOptions = {}): 
     );
   }
 
-  // Explicit orders (tests) are always inserted. The demo customers only when asked for, never by default in production.
   const wanted = options.orders !== undefined || options.seedSampleOrders !== false;
   if (wanted && (await isEmpty(trx, 'orders'))) {
     const list = options.orders ?? z.array(orderSchema).parse(readJson('orders.json'));

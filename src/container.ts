@@ -32,7 +32,6 @@ import { ReviewsService } from './reviews/reviews.service.js';
 import { Logger } from './shared/logger/logger.js';
 import { TicketsService } from './tickets/tickets.service.js';
 
-/** The storage the rest of the app sees: interfaces only, every call async. */
 export interface Ports {
   orders: OrderTools;
   policies: PolicyTools;
@@ -44,34 +43,24 @@ export interface Ports {
 export interface ContainerOptions {
   config: ConfigService;
   database: Database;
-  /** Defaults to Claude when a key is configured, otherwise the deterministic mock. */
   llm?: LLM;
-  /** Defaults to the one `EMBEDDER` names. */
   embedder?: Embedder;
   now?: () => Date;
-  /** Replace any port, e.g. with a fake or one that adds latency in tests. */
   ports?: Partial<Ports>;
 }
 
-/** Every service, wired. The one place that knows which concrete class implements which interface. */
 export interface Container extends Ports {
   config: ConfigService;
   database: Database;
   llm: LLM;
   agent: AgentService;
   tickets: TicketsService;
-  /** Present only when REVIEW_TOKEN is set: human review of escalations is off without it. */
   approvals?: ApprovalsService;
   health: HealthService;
-  /**
-   * Startup check: the database must contain every rule and setting the code depends on. It also loads the embedding
-   * model and indexes the rules, so the first ticket does not wait for a download.
-   */
   verify(): Promise<void>;
   close(): Promise<void>;
 }
 
-/** The database-backed implementation of every port. `policies` is the concrete service, which can also verify itself. */
 export function createPorts(database: Database, embedder: Embedder): Ports & { policies: PoliciesService } {
   return {
     orders: new OrdersService(new OrdersRepository(database), new OrdersMapper()),
@@ -84,7 +73,6 @@ export function createPorts(database: Database, embedder: Embedder): Ports & { p
 
 const logger = new Logger('Container');
 
-/** Index the rules now. The search only suggests rules to a reviewer, so a failure here is a warning, not a stop. */
 async function warmUpSearch(ports: Ports): Promise<void> {
   try {
     await ports.policySearch.search('warm up', (await ports.policies.loadSnapshot()).rules);
@@ -113,7 +101,6 @@ export function createContainer(options: ContainerOptions): Container {
     tickets,
     approvals: config.get('REVIEW_TOKEN') ? new ApprovalsService(ports.reviews, agent) : undefined,
     health,
-    // Always checks the real database, even when a test swaps a port for a fake.
     verify: async () => {
       await defaults.policies.assertRulesExist(Object.values(RULE));
       await warmUpSearch(defaults);

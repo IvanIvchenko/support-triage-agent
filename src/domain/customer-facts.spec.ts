@@ -15,12 +15,6 @@ import {
 import { NOW, policyConfig as policy } from '../../test/support/fixtures.js';
 import { checkReply } from '../guardrails/output.util.js';
 
-/*
- * The customer-facing facts are the words a model is told to use, and the fallback template repeats them. The output
- * guard must accept a reply made of exactly those words, or a perfectly good draft is thrown away for repeating
- * what it was given (found with the real model: "before any money is returned" tripped the money-promise pattern).
- */
-
 const order: Order = {
   orderId: 'ORD-1',
   customerEmail: 'a@b.com',

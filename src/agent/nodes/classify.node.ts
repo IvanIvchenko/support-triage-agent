@@ -7,7 +7,6 @@ import { needs } from '../needs.util.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/** LLM classification into a fixed schema. On failure, flag it: we escalate rather than guess. */
 export class ClassifyNode implements AgentNode {
   private readonly logger = new Logger(ClassifyNode.name);
 

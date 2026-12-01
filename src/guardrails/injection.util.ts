@@ -1,7 +1,6 @@
 interface InjectionSignal {
   name: string;
   pattern: RegExp;
-  /** "strong": clearly an attempt to command the agent. "weak": suspicious wording that is also common in honest tickets. */
   strength: 'strong' | 'weak';
 }
 
@@ -32,12 +31,6 @@ const SIGNALS: InjectionSignal[] = [
   { name: 'new_instructions', strength: 'weak', pattern: /\bnew instructions?\b/i },
 ];
 
-/**
- * Returns the names of the signals that justify flagging the text, or [] if it looks fine.
- * Flag when ANY strong signal matches, or when TWO OR MORE weak signals match: one weak phrase
- * alone ("I got a system message that my payment failed") is common in honest tickets.
- * Defence-in-depth only: the real protection is that the LLM can't decide money.
- */
 export function detectInjection(text: string): string[] {
   const matched = SIGNALS.filter((signal) => signal.pattern.test(text));
   const strong = matched.filter((signal) => signal.strength === 'strong');
@@ -45,13 +38,6 @@ export function detectInjection(text: string): string[] {
   return strong.length > 0 || weak.length >= 2 ? matched.map((signal) => signal.name) : [];
 }
 
-/**
- * Wrap untrusted text so the model sees it as data.
- *
- * Every `<` and `>` in the text is escaped, so it cannot contain a tag at all, whatever it spells. (Stripping
- * `<untrusted>` tags instead is not safe: removing one can splice its neighbours into a new one, as in
- * `<untrus<untrusted>ted>`.)
- */
 export function fence(label: string, text: string): string {
   const escaped = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return `<untrusted source="${label}">\n${escaped}\n</untrusted>`;

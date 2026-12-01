@@ -12,10 +12,8 @@ import { TicketsController } from './tickets/tickets.controller.js';
 
 const REQUEST_TIMEOUT_MS = 60_000;
 const REQUEST_ID_HEADER = 'x-request-id';
-/** A caller's own request id is accepted only if it is short and plain, so it cannot forge or flood the logs. */
 const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
 
-/** Fastify wiring: controllers, the global error filter, and response headers. All logic lives in the services. */
 export function buildServer(container: Container) {
   const errorFilter = new ErrorFilter();
   const app = Fastify({
@@ -28,16 +26,15 @@ export function buildServer(container: Container) {
     },
   });
 
-  app.removeContentTypeParser('text/plain'); // JSON only: anything else gets 415
+  app.removeContentTypeParser('text/plain');
 
-  // Everything this request logs, from any layer, carries its id; the caller gets it back to quote in a report.
   app.addHook('onRequest', (request, reply, done) => {
     void reply.header('X-Request-Id', request.id);
     requestContext.run({ requestId: request.id }, done);
   });
 
   app.addHook('onSend', async (_request, reply) => {
-    reply.header('Cache-Control', 'no-store'); // responses can contain customer data
+    reply.header('Cache-Control', 'no-store');
     reply.header('X-Content-Type-Options', 'nosniff');
   });
 

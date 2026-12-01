@@ -5,10 +5,6 @@ import { createTestContainer } from '../../test/support/helpers.js';
 import { templateReply } from '../domain/index.js';
 import { checkReply } from '../guardrails/output.util.js';
 
-/*
- * The reply writer is shown the text of the rules a decision cited and may repeat it to the customer. So rule text is
- * written as company policy, never as an instruction to the agent ("must be escalated", "must be checked by a person").
- */
 const AGENT_DIRECTED = /\b(?:escalat\w*|refuse|route[ds]?|human agent|do not disclose)\b/i;
 
 describe('policy rule text', () => {

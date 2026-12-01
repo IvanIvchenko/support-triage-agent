@@ -14,8 +14,6 @@ import type {
 } from '../../src/domain/index.js';
 import type { LLM } from '../../src/llm/typedef.js';
 
-/* Fixtures for the node specs: one node at a time, against fake ports, with no database, model or graph in the way. */
-
 export const snapshot: PolicySnapshot = await (await createTestContainer()).policies.loadSnapshot();
 
 export const ticket: Ticket = {
@@ -44,7 +42,6 @@ export const classification: Classification = {
   questions: [],
 };
 
-/** A state with nothing filled in yet, like the start of a run. */
 export const blank = (): AgentState => ({
   raw: undefined,
   ticket: undefined,

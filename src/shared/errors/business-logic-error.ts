@@ -3,7 +3,6 @@ export interface ErrorBody {
   code: string;
 }
 
-/** Predictable, domain-specific failure. The global `ErrorFilter` turns it into `{ code, message }`. */
 export class BusinessLogicError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -11,7 +10,6 @@ export class BusinessLogicError extends Error {
   public constructor(
     message: string,
     errorBody: ErrorBody,
-    /** Debug context for the logs. Never sent to the client. */
     public readonly extra?: Record<string, unknown>,
   ) {
     super(message);

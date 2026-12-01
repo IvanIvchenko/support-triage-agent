@@ -4,20 +4,13 @@ const CATEGORIES = ['physical', 'digital', 'final_sale'];
 const ORDER_STATUSES = ['processing', 'shipped', 'delivered', 'cancelled'];
 const VERDICTS = ['deny', 'escalate'];
 
-/** `value IN (?, ?, ...)` with the allowed values bound. */
 const oneOf = (column: string, values: string[]) =>
   [`?? in (${values.map(() => '?').join(', ')})`, [column, ...values]] as const;
 
-/**
- * The whole schema, written with Knex's schema builder rather than SQL text, so it is not tied to one database. CHECK, UNIQUE and
- * FOREIGN KEY constraints make the database enforce the invariants, not only the code. Every table is created
- * only if missing, so a database made by an earlier version of the app is adopted, not rebuilt.
- */
 export const initialSchema: Migration = {
   name: '001-initial-schema',
 
   async up(database: Database | Transaction): Promise<void> {
-    // `database.schema` is a builder that accumulates statements, so take a fresh one for every call.
     const create = async (name: string, build: Parameters<Database['schema']['createTable']>[1]) => {
       if (!(await database.schema.hasTable(name))) await database.schema.createTable(name, build);
     };
@@ -58,7 +51,6 @@ export const initialSchema: Migration = {
       t.check(...oneOf('verdict', VERDICTS), 'category_rules_verdict_check');
     });
 
-    // UNIQUE (order_id): the database itself refuses a second refund for the same order.
     await create('refunds', (t) => {
       t.increments('id');
       t.string('order_id').notNullable().unique().references('order_id').inTable('orders');
@@ -67,7 +59,6 @@ export const initialSchema: Migration = {
       t.timestamp('created_at', { useTz: true }).notNullable();
     });
 
-    // Append-only audit trail: one row per agent decision.
     await create('decisions', (t) => {
       t.increments('id');
       t.string('ticket_id').notNullable().index('idx_decisions_ticket');

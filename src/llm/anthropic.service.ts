@@ -18,7 +18,6 @@ import { Logger } from '../shared/logger/logger.js';
 import { summarizeError } from '../shared/utils/error-summary.util.js';
 import { withRetry } from '../shared/utils/retry.util.js';
 
-/** Claude. Classification is a forced tool call validated by Zod; both calls are retried a bounded number of times. */
 export class AnthropicLlmService implements LLM {
   private readonly logger = new Logger(AnthropicLlmService.name);
   private readonly client: Anthropic;
@@ -31,7 +30,6 @@ export class AnthropicLlmService implements LLM {
   ) {
     this.model = configService.get('ANTHROPIC_MODEL');
     this.name = `anthropic:${this.model}`;
-    // The SDK's own retries are off: ours are bounded, logged and counted in the trace.
     this.client =
       client ??
       new Anthropic({
@@ -57,7 +55,7 @@ export class AnthropicLlmService implements LLM {
         if (!block || block.type !== 'tool_use') {
           throw new BusinessLogicError('Model returned no tool_use block', ErrorCodes.LLM_BAD_RESPONSE);
         }
-        return classificationSchema.parse(block.input); // throws -> retried
+        return classificationSchema.parse(block.input);
       },
     );
   }
@@ -68,8 +66,6 @@ export class AnthropicLlmService implements LLM {
       {
         model: this.model,
         max_tokens: REPLY_MAX_TOKENS,
-        // A short reply needs no reasoning, and with it on the model can spend the whole token limit thinking and
-        // return no text at all (seen with Haiku 5.5 on a reply that had to answer a question).
         thinking: { type: 'disabled' },
         system: REPLY_SYSTEM,
         messages: [{ role: 'user', content: buildReplyMessage(ctx) }],
@@ -85,11 +81,6 @@ export class AnthropicLlmService implements LLM {
     );
   }
 
-  /**
-   * One model call with bounded retries. Every attempt writes an `llm_call` log line (tokens, latency, outcome), so
-   * even a call that ends in failure leaves its cost in the logs. The returned usage sums the attempts that reached
-   * the API, because a reply that failed validation was still billed.
-   */
   private async call<T>(
     operation: string,
     request: Anthropic.MessageCreateParamsNonStreaming,
@@ -133,7 +124,6 @@ export class AnthropicLlmService implements LLM {
     return { value, usage: { model: this.model, inputTokens, outputTokens, attempts } };
   }
 
-  /** Bounded retries with jitter, and only for errors that retrying can fix (not a bad key or a bad request). */
   private retryOptions() {
     return {
       retries: this.configService.get('LLM_MAX_RETRIES'),

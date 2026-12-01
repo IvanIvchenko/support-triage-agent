@@ -10,7 +10,6 @@ interface FrameworkError extends Error {
   code?: string;
 }
 
-/** The one place errors become HTTP responses: always `{ code, message }`, never a stack trace. */
 export class ErrorFilter {
   private readonly logger = new Logger(ErrorFilter.name);
 
@@ -25,11 +24,10 @@ export class ErrorFilter {
     const error: FrameworkError = thrown instanceof Error ? thrown : new Error(String(thrown));
     const status = error.statusCode ?? HttpStatus.INTERNAL_SERVER_ERROR;
     if (status < HttpStatus.INTERNAL_SERVER_ERROR) {
-      // Client mistakes (malformed JSON, body too large, wrong content type) are safe to describe.
       return reply.status(status).send({ code: error.code ?? 'BAD_REQUEST', message: error.message });
     }
 
-    request.log.error({ err: error }, 'Unhandled exception'); // full detail stays in the logs
+    request.log.error({ err: error }, 'Unhandled exception');
     return reply
       .status(HttpStatus.INTERNAL_SERVER_ERROR)
       .send({ code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' });

@@ -119,9 +119,9 @@ describe('a ticket sent twice', () => {
     expect(first.json()).toMatchObject({ decision: 'approve', refundAmount: 59.9 });
     expect(second.statusCode).toBe(200);
     expect(second.json()).toMatchObject({ decision: 'approve', refundAmount: 59.9 });
-    expect(second.headers['idempotent-replay']).toBeUndefined(); // there is no replay: it was run again
+    expect(second.headers['idempotent-replay']).toBeUndefined();
     expect(await count(server, 'refunds')).toBe(1);
-    expect(await count(server, 'decisions')).toBe(2); // each run is in the audit trail
+    expect(await count(server, 'decisions')).toBe(2);
   });
 
   it('is safe when both copies arrive at the same moment', async () => {

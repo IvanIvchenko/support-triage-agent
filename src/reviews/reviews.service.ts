@@ -11,7 +11,6 @@ import type {
   ReviewSummary,
 } from '../domain/index.js';
 
-/** Runs paused for a human. */
 export class ReviewsService implements ReviewStore {
   public constructor(
     private readonly repository: ReviewsRepository,

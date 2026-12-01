@@ -8,7 +8,6 @@ export interface HealthStatus {
 
 export class HealthService {
   public constructor(
-    /** Rejects if the database cannot be reached. */
     private readonly probeDatabase: () => Promise<void>,
     private readonly llmName: string,
   ) {}

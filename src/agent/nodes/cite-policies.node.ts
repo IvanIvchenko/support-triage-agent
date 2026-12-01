@@ -4,11 +4,6 @@ import { needs } from '../needs.util.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
-/**
- * Tool call: getPolicyRules (from the loaded snapshot). Takes the text of the rules the decision cited, so the
- * reply can explain the decision in the company's own words. Only for verified orders: nothing is quoted to an
- * unverified requester.
- */
 export class CitePoliciesNode implements AgentNode {
   public async execute(state: AgentState): Promise<AgentStateUpdate> {
     const { policies } = needs(state, 'policies');

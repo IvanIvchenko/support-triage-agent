@@ -2,7 +2,6 @@ import type { Ports } from '../../src/container.js';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Small seeded generator (mulberry32), so a failure can be reproduced. */
 function seededRandom(seed: number): () => number {
   let state = seed;
   return () => {
@@ -13,7 +12,6 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-/** Wrap every method of a port so it answers after a 1..maxMs delay (seeded): a slow, remote database. */
 export function withLatency<T extends object>(port: T, maxMs = 15, seed = 1): T {
   const random = seededRandom(seed);
   return new Proxy(port, {

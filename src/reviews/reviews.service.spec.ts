@@ -54,7 +54,7 @@ describe('ReviewsService', () => {
   describe('opening', () => {
     it('replaces a waiting review when the ticket is sent again, and returns the run it replaced', async () => {
       const store = await reviews();
-      expect(await store.open(review())).toBeUndefined(); // nothing was waiting
+      expect(await store.open(review())).toBeUndefined();
       expect(await store.open(review({ threadId: 'thread-2' }))).toBe('thread-1');
       expect(await store.find('T-1:abc')).toMatchObject({ threadId: 'thread-2' });
       expect(await store.list()).toHaveLength(1);
@@ -66,7 +66,7 @@ describe('ReviewsService', () => {
       await store.begin('T-1:abc');
       await store.resolve('T-1:abc', { action: 'deny', reviewer: 'Ana' }, finalDenial);
 
-      expect(await store.open(review({ threadId: 'thread-2' }))).toBeUndefined(); // an answered run needs no clean-up
+      expect(await store.open(review({ threadId: 'thread-2' }))).toBeUndefined();
       expect(await store.find('T-1:abc')).toMatchObject({ status: 'pending', threadId: 'thread-2' });
       expect(await store.list()).toHaveLength(1);
     });
@@ -87,7 +87,7 @@ describe('ReviewsService', () => {
       const winners = await Promise.all(Array.from({ length: 10 }, () => store.begin('T-1:abc')));
       expect(winners.filter(Boolean)).toHaveLength(1);
       expect(winners.find(Boolean)).toMatchObject({ status: 'deciding', threadId: 'thread-1' });
-      expect(await store.list()).toEqual([]); // being decided is no longer waiting
+      expect(await store.list()).toEqual([]);
     });
 
     it('puts a review back, and closes it for good when it is resolved', async () => {
@@ -147,10 +147,10 @@ describe('ReviewsService', () => {
       await store.begin('T-2:abc');
       await store.resolve('T-2:abc', answer, finalDenial);
 
-      expect(await store.recover()).toBe(1); // only T-1 was left mid-answer
+      expect(await store.recover()).toBe(1);
       expect((await store.find('T-1:abc'))?.status).toBe('pending');
-      expect((await store.find('T-2:abc'))?.status).toBe('resolved'); // answered ones stay answered
-      expect((await store.begin('T-1:abc'))?.status).toBe('deciding'); // and it can be answered again
+      expect((await store.find('T-2:abc'))?.status).toBe('resolved');
+      expect((await store.begin('T-1:abc'))?.status).toBe('deciding');
     });
 
     it('does nothing when nothing is stuck', async () => {
@@ -162,7 +162,6 @@ describe('ReviewsService', () => {
 
   describe('deniedFor (what a reviewer should know before answering another ticket about the same order)', () => {
     type Handle = Awaited<ReturnType<typeof withDatabase>>;
-    /** An answered review. `daysAgo` sets when, since the database stamps whole seconds. */
     async function answered(
       { store, database }: Handle,
       id: string,
@@ -192,7 +191,7 @@ describe('ReviewsService', () => {
       const handle = await withDatabase();
       await answered(handle, 'T-1', 'ORD-1', 'approve');
       await answered(handle, 'T-2', 'ORD-2', 'deny');
-      await handle.store.open(review({ reviewId: 'T-3:abc', ticketId: 'T-3', orderId: 'ORD-1' })); // waiting
+      await handle.store.open(review({ reviewId: 'T-3:abc', ticketId: 'T-3', orderId: 'ORD-1' }));
       await answered(handle, 'T-4', 'ORD-1', 'deny');
       expect((await handle.store.deniedFor('ORD-1', 'T-4:abc')).map((denial) => denial.ticketId)).toEqual([]);
       expect((await handle.store.deniedFor('ORD-1', 'T-9:abc')).map((denial) => denial.ticketId)).toEqual(['T-4']);
