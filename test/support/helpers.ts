@@ -1,3 +1,5 @@
+import type { InjectOptions } from 'fastify';
+
 import { openTestDatabase } from './database.js';
 import { NOW } from './fixtures.js';
 import { ConfigService } from '../../src/config/config.service.js';
@@ -52,5 +54,10 @@ export const ticket = (over: Record<string, unknown> = {}) => ({
 
 export async function createTestServer(options: TestContainerOptions = {}) {
   const container = await createTestContainer(options);
-  return { app: buildServer(container), container };
+  const nest = await buildServer(container);
+  const app = {
+    inject: (options: InjectOptions) => nest.getHttpAdapter().getInstance().inject(options),
+    close: () => nest.close(),
+  };
+  return { app, container };
 }

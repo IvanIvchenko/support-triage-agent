@@ -62,7 +62,7 @@ const ALLOWED_LAYERS: Record<string, string[]> = {
 
 const ALLOWED_PACKAGES: Record<string, string[]> = {
   domain: ['zod'],
-  shared: ['pino', 'fastify', 'node:'],
+  shared: ['pino', 'fastify', '@nestjs/common', '@nestjs/swagger', 'zod', 'node:'],
   config: ['zod'],
   guardrails: [],
   db: ['knex', 'sqlite-vec', 'zod', 'node:', '@langchain/langgraph', '@langchain/langgraph-checkpoint'],
@@ -71,10 +71,10 @@ const ALLOWED_PACKAGES: Record<string, string[]> = {
   embeddings: ['@huggingface/transformers'],
   audit: [],
   reviews: ['node:'],
-  approvals: ['fastify', 'node:'],
+  approvals: ['fastify', '@nestjs/common', '@nestjs/swagger', 'zod', 'node:'],
   llm: ['@anthropic-ai/sdk'],
-  health: ['fastify'],
-  tickets: ['fastify', 'node:'],
+  health: ['fastify', '@nestjs/common', '@nestjs/swagger', 'zod'],
+  tickets: ['fastify', '@nestjs/common', '@nestjs/swagger', 'node:'],
   agent: ['@langchain/langgraph', 'node:'],
 };
 
@@ -136,6 +136,9 @@ describe('architecture: infrastructure stays where it belongs', () => {
     expect(users('knex').filter((layer) => !ENTRY_LAYERS.has(layer))).toEqual(['db']);
     expect(users('@anthropic-ai/sdk')).toEqual(['llm']);
     expect(users('@huggingface/transformers')).toEqual(['embeddings']);
+    expect(users('@nestjs/core')).toEqual(['(root)']);
+    expect(users('@nestjs/platform-fastify')).toEqual(['(root)']);
+    expect(users('@nestjs/swagger').sort()).toEqual(['(root)', 'approvals', 'health', 'shared', 'tickets']);
     expect(users('sqlite-vec')).toEqual(['db']);
     expect(users('@langchain/langgraph').sort()).toEqual(['agent', 'db']);
     const dbFiles = all

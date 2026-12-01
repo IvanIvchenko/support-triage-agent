@@ -1,12 +1,22 @@
-import type { FastifyInstance } from 'fastify';
+import { Controller, Get, Inject } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
 
-import type { HealthService } from './health.service.js';
-import type { Controller } from '../shared/typedef.js';
+import { HealthService } from './health.service.js';
+import { HttpStatus } from '../shared/http-status.js';
+import { ApiErrorResponses, ApiZodResponse } from '../shared/openapi/api-zod.decorator.js';
 
-export class HealthController implements Controller {
-  public constructor(private readonly service: HealthService) {}
+const healthResponseSchema = z.object({ status: z.string(), llm: z.string() });
 
-  public register(app: FastifyInstance): void {
-    app.get('/health', async () => this.service.check());
+@Controller('health')
+@ApiTags('health')
+export class HealthController {
+  public constructor(@Inject(HealthService) private readonly service: HealthService) {}
+
+  @Get()
+  @ApiZodResponse(HttpStatus.OK, 'The service and its model are up', healthResponseSchema)
+  @ApiErrorResponses([HttpStatus.SERVICE_UNAVAILABLE, 'The database is not reachable'])
+  public async check() {
+    return this.service.check();
   }
 }

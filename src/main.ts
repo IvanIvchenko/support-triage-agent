@@ -22,7 +22,7 @@ async function bootstrap(): Promise<void> {
   await container.verify();
   const recovered = container.approvals ? await container.reviews.recover() : 0;
   if (recovered > 0) logger.warn('reviews left mid-answer by a previous run were put back to waiting', { recovered });
-  const app = buildServer(container);
+  const app = await buildServer(container);
 
   const shutdown = async (signal: string): Promise<void> => {
     logger.log('shutting down', { signal });
@@ -40,7 +40,7 @@ async function bootstrap(): Promise<void> {
 
   const host = config.get('HOST');
   const port = config.get('PORT');
-  await app.listen({ host, port });
+  await app.listen(port, host);
   logger.log('support triage service listening', {
     host,
     port,

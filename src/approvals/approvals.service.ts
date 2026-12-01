@@ -1,6 +1,5 @@
 import type { ReviewResumer } from './typedef.js';
 import {
-  reviewAnswerSchema,
   type Result,
   type ReviewAnswer,
   type ReviewRecord,
@@ -29,15 +28,7 @@ export class ApprovalsService {
     return review;
   }
 
-  public async decide(reviewId: string, raw: unknown): Promise<Result> {
-    const answer = reviewAnswerSchema.safeParse(raw);
-    if (!answer.success) {
-      throw new BusinessLogicError(
-        `Invalid review answer: ${answer.error.issues.map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ')}`,
-        ErrorCodes.INVALID_REQUEST,
-      );
-    }
-
+  public async decide(reviewId: string, answer: ReviewAnswer): Promise<Result> {
     const review = await this.reviews.begin(reviewId);
     if (!review) {
       if (await this.reviews.find(reviewId)) {
@@ -50,8 +41,8 @@ export class ApprovalsService {
     let applied: ReviewAnswer;
     let consumed: boolean;
     try {
-      ({ result, consumed } = await this.agent.resume(review, answer.data));
-      applied = this.appliedAnswer(result, answer.data);
+      ({ result, consumed } = await this.agent.resume(review, answer));
+      applied = this.appliedAnswer(result, answer);
       await this.reviews.resolve(reviewId, applied, result);
     } catch (error) {
       await this.reviews.release(reviewId);
@@ -60,7 +51,7 @@ export class ApprovalsService {
     await this.forget(review);
 
     if (!consumed) {
-      const agrees = applied.action === answer.data.action ? ', which says the same as yours' : '';
+      const agrees = applied.action === answer.action ? ', which says the same as yours' : '';
       throw new BusinessLogicError(
         `Your answer was not used: an earlier answer from ${applied.reviewer} (${applied.action}) had already been applied${agrees}.`,
         ErrorCodes.REVIEW_ALREADY_ANSWERED,

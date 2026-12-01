@@ -1,18 +1,35 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyReply } from 'fastify';
 
-import type { TicketsService } from './tickets.service.js';
-import { FLAG, type Result } from '../domain/index.js';
+import { Body, Controller, Inject, Post, Res } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+
+import { TicketsService } from './tickets.service.js';
+import { FLAG, resultSchema, ticketSchema, type Result } from '../domain/index.js';
 import { HttpStatus } from '../shared/http-status.js';
-import type { Controller } from '../shared/typedef.js';
+import { ApiErrorResponses, ApiZodBody, ApiZodResponse } from '../shared/openapi/api-zod.decorator.js';
 
-export class TicketsController implements Controller {
-  public constructor(private readonly service: TicketsService) {}
+@Controller('tickets')
+@ApiTags('tickets')
+export class TicketsController {
+  public constructor(@Inject(TicketsService) private readonly service: TicketsService) {}
 
-  public register(app: FastifyInstance): void {
-    app.post('/tickets', async (request, reply) => {
-      const result = await this.service.process(request.body);
-      return reply.status(this.statusFor(result)).send(result);
-    });
+  @Post()
+  @ApiZodBody(ticketSchema)
+  @ApiZodResponse(HttpStatus.OK, 'The decision, the reply and the trace', resultSchema)
+  @ApiZodResponse(HttpStatus.ACCEPTED, 'Paused for a human review: the result carries the review status', resultSchema)
+  @ApiZodResponse(
+    HttpStatus.BAD_REQUEST,
+    'The ticket is not valid: a refusal result, the model never saw it',
+    resultSchema,
+  )
+  @ApiErrorResponses(
+    [HttpStatus.PAYLOAD_TOO_LARGE, 'Body over the size limit'],
+    [HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'Not JSON'],
+  )
+  public async process(@Body() body: unknown, @Res({ passthrough: true }) reply: FastifyReply): Promise<Result> {
+    const result = await this.service.process(body);
+    reply.status(this.statusFor(result));
+    return result;
   }
 
   private statusFor(result: Result): number {

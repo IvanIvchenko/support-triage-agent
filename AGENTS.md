@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-LangGraph.js agent that triages support tickets and resolves refund and order-status requests. The LLM classifies and words replies; deterministic rules in `domain/` decide. Fastify service and CLI, SQLite through Knex.
+LangGraph.js agent that triages support tickets and resolves refund and order-status requests. The LLM classifies and words replies; deterministic rules in `domain/` decide. NestJS (Fastify adapter) service and CLI, SQLite through Knex.
 
 ## Project Rules
 
@@ -20,7 +20,7 @@ Mostly enforced by `test/architecture.spec.ts`, eslint and prettier.
 - Services hold logic, repositories hold SQL only, mappers turn rows into domain objects.
 - Storage is slow and remote: every port returns a `Promise`, the policy is read once per ticket (`load_policies`) and its rules are then searched through the `PolicySearch` port, and anything that decides correctness (refunds, reviews) lives in the database, never in process memory. The service is single-instance by design: no locks, no claims, no takeover; a ticket sent twice is run twice and the refund guard keeps the money safe.
 - Data access is Knex, never raw SQL strings, and stays dialect-neutral (no `PRAGMA`, no driver types outside `db/`). The two exceptions are sqlite-vec's: the `vec0` table in migration 005 and the nearest-neighbour `MATCH` query in `policy-index.repository.ts`; the extension is loaded in `db/database.client.ts` only. Schema changes are a new file in `db/migrations/` added to `migrations.ts`; never edit one that has shipped. Keep one SQLite connection per process.
-- Layers point inward: `domain` <- features <- `agent` <- entry points. The agent, tickets and health see storage only through `domain/ports.ts`. Concrete classes are wired in `container.ts` only.
+- Layers point inward: `domain` <- features <- `agent` <- entry points. The agent, tickets and health see storage only through `domain/ports.ts`. Concrete classes are wired in `container.ts` only; NestJS stays at the HTTP edge (controllers, `ReviewTokenGuard`, `ErrorFilter`, `app.module.ts`), services never carry Nest decorators, one module per feature (`[feature].module.ts`), injected controller parameters use `@Inject(...)` (no decorator metadata), a body with a schema uses `ZodBody`, and routes are documented with `ApiZodBody` / `ApiZodResponse` from the same Zod schemas.
 - Errors: throw `BusinessLogicError` with an `ErrorCodes` entry, never a raw `Error`, `TypeError` or `RangeError`. The architecture spec lists the one place that may (a layer that cannot import `shared/`), with its reason. `ErrorFilter` turns errors into `{ code, message }`.
 - Config: add the key to `config/configuration.ts` and read it through `ConfigService`. No `process.env` in services.
 - Constants are `SCREAMING_SNAKE`. Zod schemas are `nameSchema` with the inferred type beside them. Flags and step names come from `FLAG` and `STEP`.

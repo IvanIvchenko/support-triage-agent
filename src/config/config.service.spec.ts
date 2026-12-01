@@ -72,12 +72,14 @@ describe('ConfigService', () => {
       expect(config.get('NODE_ENV')).toBe('development');
       expect(config.get('REQUIRE_LLM')).toBe(false);
       expect(config.get('SEED_SAMPLE_ORDERS')).toBe(true);
+      expect(config.get('API_DOCS')).toBe(true);
     });
 
     it('are strict in production: a real model is required and no demo orders are seeded', () => {
       const config = ConfigService.fromObject({ NODE_ENV: 'production' });
       expect(config.get('REQUIRE_LLM')).toBe(true);
       expect(config.get('SEED_SAMPLE_ORDERS')).toBe(false);
+      expect(config.get('API_DOCS')).toBe(false);
     });
 
     it('can each be overridden explicitly, in either direction', () => {

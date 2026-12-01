@@ -35,6 +35,7 @@ const environmentSchema = z.object({
 
   DATABASE_PATH: fromEnv(z.string().trim().optional()),
   SEED_SAMPLE_ORDERS: fromEnv(flag.optional()),
+  API_DOCS: fromEnv(flag.optional()),
 
   REVIEW_TOKEN: fromEnv(z.string().trim().min(16).optional()),
 
@@ -49,6 +50,7 @@ export const configSchema = environmentSchema.transform((env) => {
     ...env,
     REQUIRE_LLM: env.REQUIRE_LLM ?? production,
     SEED_SAMPLE_ORDERS: env.SEED_SAMPLE_ORDERS ?? !production,
+    API_DOCS: env.API_DOCS ?? !production,
   };
 });
 

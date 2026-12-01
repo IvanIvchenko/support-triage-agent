@@ -1,43 +1,50 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { Controller, Get, HttpCode, Inject, Param, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiParam, ApiTags } from '@nestjs/swagger';
 
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { ApprovalsService } from './approvals.service.js';
+import { ReviewTokenGuard } from './review-token.guard.js';
+import { pendingReviewsResponseSchema, reviewResponseSchema } from './typedef.js';
+import { resultSchema, reviewAnswerSchema, type ReviewAnswer } from '../domain/index.js';
+import { ZodBody } from '../shared/decorators/zod-body.decorator.js';
+import { HttpStatus } from '../shared/http-status.js';
+import { ApiErrorResponses, ApiZodBody, ApiZodResponse } from '../shared/openapi/api-zod.decorator.js';
 
-import type { ApprovalsService } from './approvals.service.js';
-import { BusinessLogicError } from '../shared/errors/business-logic-error.js';
-import { ErrorCodes } from '../shared/errors/error-codes.js';
-import type { Controller } from '../shared/typedef.js';
+const ReviewIdParam = () => ApiParam({ name: 'id', type: String, description: 'The review id' });
 
-const digest = (value: string) => createHash('sha256').update(value).digest();
+@Controller('reviews')
+@ApiTags('reviews')
+@ApiBearerAuth()
+@UseGuards(ReviewTokenGuard)
+@ApiErrorResponses([HttpStatus.UNAUTHORIZED, 'Missing or wrong review token'])
+export class ApprovalsController {
+  public constructor(@Inject(ApprovalsService) private readonly service: ApprovalsService) {}
 
-export class ApprovalsController implements Controller {
-  public constructor(
-    private readonly service: ApprovalsService,
-    private readonly token: string,
-  ) {}
-
-  public register(app: FastifyInstance): void {
-    app.get('/reviews', async (request) => {
-      this.authorise(request);
-      return { reviews: await this.service.pending() };
-    });
-
-    app.get<{ Params: { id: string } }>('/reviews/:id', async (request) => {
-      this.authorise(request);
-      const { reviewId, ticketId, status, request: escalation } = await this.service.get(request.params.id);
-      return { reviewId, ticketId, status, escalation };
-    });
-
-    app.post<{ Params: { id: string } }>('/reviews/:id/decision', async (request) => {
-      this.authorise(request);
-      return this.service.decide(request.params.id, request.body);
-    });
+  @Get()
+  @ApiZodResponse(HttpStatus.OK, 'Escalations waiting for a person', pendingReviewsResponseSchema)
+  public async pending() {
+    return { reviews: await this.service.pending() };
   }
 
-  private authorise(request: FastifyRequest): void {
-    const header = request.headers.authorization ?? '';
-    const supplied = header.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
-    if (!timingSafeEqual(digest(supplied), digest(this.token))) {
-      throw new BusinessLogicError('A valid review token is required.', ErrorCodes.REVIEW_UNAUTHORIZED);
-    }
+  @Get(':id')
+  @ReviewIdParam()
+  @ApiZodResponse(HttpStatus.OK, 'One escalation and where it stands', reviewResponseSchema)
+  @ApiErrorResponses([HttpStatus.NOT_FOUND, 'No such review'])
+  public async get(@Param('id') id: string) {
+    const { reviewId, ticketId, status, request: escalation } = await this.service.get(id);
+    return { reviewId, ticketId, status, escalation };
+  }
+
+  @Post(':id/decision')
+  @ReviewIdParam()
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(reviewAnswerSchema)
+  @ApiZodResponse(HttpStatus.OK, 'The ticket result after the answer was applied', resultSchema)
+  @ApiErrorResponses(
+    [HttpStatus.BAD_REQUEST, 'The answer is not valid'],
+    [HttpStatus.NOT_FOUND, 'No such review'],
+    [HttpStatus.CONFLICT, 'Not waiting for an answer, or already answered'],
+  )
+  public async decide(@Param('id') id: string, @ZodBody(reviewAnswerSchema, 'review answer') answer: ReviewAnswer) {
+    return this.service.decide(id, answer);
   }
 }

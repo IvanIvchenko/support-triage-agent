@@ -71,24 +71,22 @@ describe('input handling', () => {
       payload: '{"ticketId": "T-1", "customerEmail": "secret@example.com", ',
     });
     expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ code: 'FST_ERR_CTP_INVALID_JSON_BODY' });
     expect(res.body).not.toContain('secret@example.com');
   });
 
   it('returns 413 for an oversized body', async () => {
     const res = await post(await start(), ticket({ body: 'x'.repeat(40_000) }));
     expect(res.statusCode).toBe(413);
+    expect(res.json()).toMatchObject({ code: 'FST_ERR_CTP_BODY_TOO_LARGE' });
   });
 
-  it('returns 415 for a non-JSON content type', async () => {
+  it.each(['text/plain', 'application/x-www-form-urlencoded'])('returns 415 for the content type %s', async (type) => {
     const res = await (
       await start()
-    ).app.inject({
-      method: 'POST',
-      url: '/tickets',
-      headers: { 'content-type': 'text/plain' },
-      payload: 'hello',
-    });
+    ).app.inject({ method: 'POST', url: '/tickets', headers: { 'content-type': type }, payload: 'a=1' });
     expect(res.statusCode).toBe(415);
+    expect(res.json()).toMatchObject({ code: 'FST_ERR_CTP_INVALID_MEDIA_TYPE' });
   });
 
   it('treats arrays, strings and empty bodies as invalid tickets, not crashes', async () => {
@@ -170,5 +168,46 @@ describe('health and failure handling', () => {
     expect(res.statusCode).toBe(500);
     expect(res.json()).toEqual({ code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' });
     expect(res.body).not.toMatch(/database|sqlite|stack|at /i);
+  });
+});
+
+describe('API docs', () => {
+  const REVIEW_TOKEN = 'a-review-token-of-16+chars';
+  const document = async (env: Record<string, string>) => {
+    const res = await (await start({ env })).app.inject({ method: 'GET', url: '/docs-json' });
+    return { status: res.statusCode, paths: Object.keys(res.json().paths ?? {}).sort(), json: res.json() };
+  };
+
+  it('describes the routes that exist, from the same Zod schemas the code validates with', async () => {
+    const { status, paths, json } = await document({});
+    expect(status).toBe(200);
+    expect(paths).toEqual(['/health', '/tickets']);
+    const body = json.paths['/tickets'].post.requestBody.content['application/json'].schema;
+    expect(body.required).toEqual(expect.arrayContaining(['ticketId', 'customerEmail', 'subject']));
+    expect(Object.keys(json.paths['/tickets'].post.responses).sort()).toEqual(['200', '202', '400', '413', '415']);
+  });
+
+  it('lists the review routes, with their token and the id parameter, only when review is switched on', async () => {
+    const { paths, json } = await document({ REVIEW_TOKEN });
+    expect(paths).toEqual(['/health', '/reviews', '/reviews/{id}', '/reviews/{id}/decision', '/tickets']);
+    const decide = json.paths['/reviews/{id}/decision'].post;
+    expect(decide.security).toEqual([{ bearer: [] }]);
+    expect(decide.parameters.map((parameter: { name: string }) => parameter.name)).toEqual(['id']);
+    expect(decide.requestBody.content['application/json'].schema.properties.action.enum).toEqual(['approve', 'deny']);
+  });
+
+  it('is off when API_DOCS=false, and the page answers like any unknown route', async () => {
+    const server = await start({ env: { API_DOCS: 'false' } });
+    for (const url of ['/docs', '/docs-json']) {
+      const res = await server.app.inject({ method: 'GET', url });
+      expect(res.statusCode, url).toBe(404);
+      expect(res.json()).toMatchObject({ code: 'NOT_FOUND' });
+    }
+  });
+
+  it('serves the page itself', async () => {
+    const res = await (await start()).app.inject({ method: 'GET', url: '/docs' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/html');
   });
 });

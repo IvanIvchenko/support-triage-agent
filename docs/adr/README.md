@@ -16,3 +16,4 @@ Why the code is the way it is. The code itself has no comments (ADR 1). To chang
 | [10](0010-model-calls-bounded-retries-and-an-offline-mock.md)        | Model calls: bounded retries and an offline mock          |
 | [11](0011-no-process-exit-after-the-embedding-model-runs.md)         | No `process.exit()` after the embedding model has run     |
 | [12](0012-configuration-safe-defaults-in-production.md)              | Configuration: safe defaults in production                |
+| [13](0013-nestjs-on-fastify-for-the-http-edge-only.md)               | NestJS on Fastify for the HTTP edge only                  |

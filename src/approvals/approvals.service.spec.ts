@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ApprovalsService } from './approvals.service.js';
 import { createTestContainer } from '../../test/support/helpers.js';
-import type { NewReview, Result, ResumedReview } from '../domain/index.js';
+import type { NewReview, Result, ResumedReview, ReviewAnswer } from '../domain/index.js';
 
 const pendingResult: Result = {
   ticketId: 'T-1',
@@ -33,7 +33,7 @@ const review: NewReview = {
   threadId: 'thread',
   request: pendingResult,
 };
-const approve = { action: 'approve', reviewer: 'Maria' };
+const approve: ReviewAnswer = { action: 'approve', reviewer: 'Maria' };
 
 const resumed = (result: Result, consumed = true): ResumedReview => ({ result, consumed });
 
@@ -109,9 +109,8 @@ describe('ApprovalsService.decide', () => {
     });
   });
 
-  it('does not resume at all for a malformed answer, a missing review or one already answered', async () => {
+  it('does not resume at all for a missing review or one already answered', async () => {
     const { service, resume } = await setup();
-    await expect(service.decide('T-1:abc', { action: 'maybe' })).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
     await expect(service.decide('nope', approve)).rejects.toMatchObject({ code: 'REVIEW_NOT_FOUND' });
     await service.decide('T-1:abc', approve);
     await expect(service.decide('T-1:abc', approve)).rejects.toMatchObject({ code: 'REVIEW_NOT_PENDING' });
