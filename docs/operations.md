@@ -81,7 +81,7 @@ docker run --rm -p 127.0.0.1:3000:3000 -v triage-data:/data \
 # offline demo instead: -e REQUIRE_LLM=false -e SEED_SAMPLE_ORDERS=true
 ```
 
-The embedding model is cached in `/data/models` (the volume), so it is downloaded once; the first start needs network access for that, or set `EMBEDDER=hash`. Publish the port on `127.0.0.1`: the service has no authentication. CI (`.github/workflows/ci.yml`) runs the checks and samples, the build and the Docker build. The workflow has never run on GitHub.
+The embedding model is cached in `/data/models` (the volume), so it is downloaded once; the first start needs network access for that, or set `EMBEDDER=hash`. Publish the port on `127.0.0.1`: the service has no authentication. CI (`.github/workflows/ci.yml`) runs the checks and samples, the build and the Docker build. It runs on every push to `main` and on pull requests.
 
 ## Limits
 
