@@ -1,15 +1,23 @@
-import { FLAG, templateReply, type LlmUsage, type ReplyContext, type TemplateContext } from '../../domain/index.js';
+import {
+  FLAG,
+  ruleNote,
+  templateReply,
+  type LlmUsage,
+  type ReplyContext,
+  type TemplateContext,
+} from '../../domain/index.js';
 import { checkReply } from '../../guardrails/output.util.js';
 import type { LLM } from '../../llm/typedef.js';
 import { Logger } from '../../shared/logger/logger.js';
 import { summarizeError } from '../../shared/utils/error-summary.util.js';
-import { STEP } from '../constants.js';
+import { QUOTABLE_DECISIONS, STEP } from '../constants.js';
 import { step } from '../trace.util.js';
 import type { AgentNode, AgentState, AgentStateUpdate } from '../typedef.js';
 
 /**
- * Draft the reply with the LLM, run the output guard, fall back to a template on any problem. Two cases never reach
- * the model at all: input that did not validate (nothing trustworthy to show it) and a refusal.
+ * Draft the reply with the LLM, given the decision's facts and, as background, the rules the search retrieved. Run
+ * the output guard, fall back to a template on any problem. Two cases never reach the model at all: input that did
+ * not validate (nothing trustworthy to show it) and a refusal.
  */
 export class DraftReplyNode implements AgentNode {
   private readonly logger = new Logger(DraftReplyNode.name);
@@ -30,7 +38,19 @@ export class DraftReplyNode implements AgentNode {
     // told apart, and a model would word them differently.
     if (decision === 'refuse') return this.fixed(state, template, 'template (refusals are fixed text)');
 
-    return this.draft(state, { ...template, ticket: state.ticket });
+    return this.draft(state, { ...template, ticket: state.ticket, relatedPolicies: this.retrieved(state) });
+  }
+
+  /**
+   * The retrieved rules the model may draw on: those both search signals found that the decision did not already
+   * cite. Only where a rule may be quoted at all (a verified order, a decision that explains itself) and only on the
+   * first reply: after a human review the reply restates the outcome, not the customer's question.
+   */
+  private retrieved(state: AgentState): string[] {
+    const quotable = state.lookup === 'found' && state.decision !== undefined && QUOTABLE_DECISIONS.has(state.decision);
+    if (!quotable || state.review) return [];
+    const cited = new Set(state.citations);
+    return state.groundingPolicies.filter((rule) => !cited.has(rule.id)).map(ruleNote);
   }
 
   private fixed(state: AgentState, template: TemplateContext, detail: string): AgentStateUpdate {
@@ -53,7 +73,7 @@ export class DraftReplyNode implements AgentNode {
         decision: context.decision,
         orderIds: state.orderId ? [state.orderId] : [],
         refundAmount: state.refundAmount,
-        allowedText: [...context.facts, ...context.policyNotes],
+        allowedText: [...context.facts, ...context.policyNotes, ...context.relatedPolicies],
       });
       if (problems.length === 0) return { reply: draft, replyFlags: [], trace: trace(true, 'reply drafted', usage) };
 

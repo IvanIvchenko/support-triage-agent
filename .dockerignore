@@ -5,6 +5,7 @@ dist
 .env
 .env.*
 !.env.example
+data/models
 data/*.db
 data/*.db-*
 test

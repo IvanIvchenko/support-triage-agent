@@ -42,8 +42,10 @@ export const State = Annotation.Root({
   orderId: Annotation<string | undefined>,
   order: Annotation<Order | undefined>,
   lookup: Annotation<OrderLookup>,
-  /** Rules the keyword search found relevant (hints for human reviewers). */
+  /** Rules the policy search found close to the customer's message: hints for reviewers, background for the reply. */
   relatedPolicies: Annotation<PolicyRule[]>,
+  /** The part of `relatedPolicies` that the words and the meaning both found: sure enough to put in front of the reply model. */
+  groundingPolicies: Annotation<PolicyRule[]>,
 
   // -- evidence (check_eligibility)
   eligibility: Annotation<Eligibility | undefined>,

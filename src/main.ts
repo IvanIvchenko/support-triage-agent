@@ -32,10 +32,12 @@ async function bootstrap(): Promise<void> {
     try {
       await app.close(); // stops accepting, lets in-flight requests finish
       await container.close();
-      process.exit(0);
+      // Not process.exit: ending the process by force while the embedding model's runtime is loaded can abort it on
+      // some systems (exit code 134). Everything is closed, so the process ends by itself.
+      process.exitCode = 0;
     } catch (error) {
       logger.error('error during shutdown', { err: String(error) });
-      process.exit(1);
+      process.exitCode = 1;
     }
   };
   process.on('SIGINT', () => void shutdown('SIGINT'));

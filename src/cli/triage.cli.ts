@@ -5,6 +5,7 @@ import { ConfigService } from '../config/config.service.js';
 import { createContainer } from '../container.js';
 import { openDatabase } from '../db/database.client.js';
 import type { Result } from '../domain/index.js';
+import { createEmbedder } from '../embeddings/embedder.factory.js';
 import { createLlm } from '../llm/llm.factory.js';
 import { Logger } from '../shared/logger/logger.js';
 
@@ -23,12 +24,14 @@ const { values } = parseArgs({
 const config = ConfigService.fromEnv();
 Logger.configure(config.get('LOG_LEVEL'));
 const llm = createLlm(config);
+const embedder = createEmbedder(config); // once, so the model loads once however many containers a run makes
 const now = new Date(values.now ?? (values.samples ? SAMPLES_CLOCK : Date.now()));
 const newContainer = async (databasePath: string) =>
   createContainer({
     config,
     database: await openDatabase(databasePath, { seedSampleOrders: config.get('SEED_SAMPLE_ORDERS') }),
     llm,
+    embedder,
     now: () => now,
   });
 
@@ -73,7 +76,9 @@ async function runSamples(): Promise<number> {
 }
 
 if (values.samples) {
-  process.exit((await runSamples()) ? 1 : 0);
+  // Not process.exit: ending the process by force while the embedding model's runtime is loaded can abort it on some
+  // systems (exit code 134), so the exit code is set and the process ends by itself.
+  process.exitCode = (await runSamples()) ? 1 : 0;
 } else if (values.file) {
   const parsed = JSON.parse(readFileSync(values.file, 'utf8'));
   print(await run(parsed?.input ?? parsed)); // accepts a sample file or a bare ticket

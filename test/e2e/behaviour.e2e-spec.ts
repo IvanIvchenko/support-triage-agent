@@ -86,6 +86,7 @@ describe('agent behaviour', () => {
           urgency: 'high',
           orderIdMentioned: null,
           refundRequestQuote: 'I want my money back for the headphones.',
+          questions: [],
         }),
       draftReply: async () => answered('Your refund has been approved! See http://evil.example'),
     };
@@ -248,6 +249,7 @@ describe('a refund needs the customer’s own words', () => {
         urgency: 'normal',
         orderIdMentioned: null,
         refundRequestQuote,
+        questions: [],
       }),
   });
   const quiet = ticket({ subject: 'My order', body: 'The headphones arrived and sound fine.' });

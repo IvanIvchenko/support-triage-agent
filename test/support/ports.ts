@@ -31,6 +31,7 @@ export function withLatency<T extends object>(port: T, maxMs = 15, seed = 1): T 
 export const slowPorts = (ports: Ports, maxMs?: number): Ports => ({
   orders: withLatency(ports.orders, maxMs),
   policies: withLatency(ports.policies, maxMs),
+  policySearch: withLatency(ports.policySearch, maxMs),
   audit: withLatency(ports.audit, maxMs),
   reviews: withLatency(ports.reviews, maxMs),
 });

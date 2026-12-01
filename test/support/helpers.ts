@@ -3,7 +3,8 @@ import { NOW } from './fixtures.js';
 import { ConfigService } from '../../src/config/config.service.js';
 import { createContainer, createPorts, type Container, type Ports } from '../../src/container.js';
 import type { Database } from '../../src/db/typedef.js';
-import type { Order } from '../../src/domain/index.js';
+import type { Embedder, Order } from '../../src/domain/index.js';
+import { HashEmbedder } from '../../src/embeddings/hash.embedder.js';
 import { MockLlmService } from '../../src/llm/mock.service.js';
 import type { LLM } from '../../src/llm/typedef.js';
 import { buildServer } from '../../src/server.js';
@@ -13,6 +14,8 @@ export { NOW } from './fixtures.js';
 export interface TestContainerOptions {
   /** Seed these orders instead of the sample ones. */
   orders?: Order[];
+  /** Swap the embedder. Defaults to the offline hash one: no download, same answer every time. */
+  embedder?: Embedder;
   /** Swap the model, e.g. for one that fails or misbehaves. Defaults to the deterministic mock. */
   llm?: LLM;
   /** Config overrides, as environment variables. */
@@ -28,6 +31,7 @@ export interface TestContainerOptions {
 /** Everything wired on a fresh, isolated in-memory database, with a fixed clock and the mock model. */
 export async function createTestContainer(options: TestContainerOptions = {}): Promise<Container> {
   const database = options.database ?? (await openTestDatabase({ orders: options.orders }));
+  const embedder = options.embedder ?? new HashEmbedder();
   return createContainer({
     // A model that cannot take long, so a failing one fails fast.
     config: ConfigService.fromObject({
@@ -37,8 +41,9 @@ export async function createTestContainer(options: TestContainerOptions = {}): P
     }),
     database,
     llm: options.llm ?? new MockLlmService(),
+    embedder,
     now: options.now ?? (() => NOW),
-    ports: options.wrapPorts?.(createPorts(database)),
+    ports: options.wrapPorts?.(createPorts(database, embedder)),
   });
 }
 

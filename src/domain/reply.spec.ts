@@ -8,6 +8,7 @@ const base: ReplyContext = {
   decision: 'approve',
   facts: ['Order ORD-1001 (Wireless Headphones).', 'Within 30-day window.'],
   policyNotes: ['R1 Return window: Physical items may be refunded within 30 days.'],
+  relatedPolicies: [],
   refundAmount: 59.9,
 };
 

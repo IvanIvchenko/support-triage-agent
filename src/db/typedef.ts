@@ -19,6 +19,7 @@ export interface OpenOptions {
 /** The raw SQLite connection Knex hands to `afterCreate`. */
 export interface SqliteConnection {
   pragma(statement: string, options?: { simple?: boolean }): unknown;
+  loadExtension(path: string): void;
 }
 
 export interface Migration {

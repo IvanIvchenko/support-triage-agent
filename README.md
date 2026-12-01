@@ -6,7 +6,7 @@ TypeScript agent (LangGraph.js + Claude Haiku) that triages support tickets and 
 
 ## Run this in 2 minutes
 
-Needs Node 22.13+ (`nvm use` picks it; older versions stop at `npm install` with a clear version error). No API key, network or database setup: without a key it runs on a deterministic mock model, with in-memory SQLite.
+Needs Node 22.13+ (`nvm use` picks it; older versions stop at `npm install` with a clear version error). No API key or database setup: without a key it runs on a deterministic mock model, with in-memory SQLite. The first run downloads the small embedding model for the policy search (about 25 MB, kept in `data/models`); `EMBEDDER=hash npm run samples` skips that and runs fully offline.
 
 ```bash
 npm install
@@ -64,7 +64,13 @@ The agent resolves routine cases, **refuses** unverifiable ones and **escalates*
    human_review (interrupt) ─► apply_review ─► draft_reply ─► finalize
 ```
 
-**Tools:** `lookupOrder` (ownership-checked), `checkRefundEligibility` (pure rules), `recordRefund` (atomic), `getPolicyRules`, `searchPolicies` (keyword ranking, hints for the reviewer). The LLM is used twice: to classify into a fixed schema (forced tool call) and to word the reply from decided facts.
+**Tools:** `lookupOrder` (ownership-checked), `checkRefundEligibility` (pure rules), `recordRefund` (atomic), `getPolicyRules`, `searchPolicies` (hybrid search over the rules, hints for the reviewer). The LLM is used twice: to classify into a fixed schema (forced tool call) and to word the reply from decided facts.
+
+**Policy search.** The classifier also lists the questions the customer asks besides getting their money back ("how long do I have to report a defect?"), each one self-contained; a bare refund request has none, and then nothing is searched. Each question is searched on its own and a rule keeps its best hit. `searchPolicies` merges two rankings. By meaning: the question and each rule are embedded with a local sentence model (`Xenova/all-MiniLM-L6-v2`) and compared by cosine similarity in a [sqlite-vec](https://github.com/asg017/sqlite-vec) table inside the same SQLite file; a rule must pass a similarity floor (0.35). By words: TF-IDF, which knows "license" is rare and "refund" is in every rule. A rule both signals found beats one only a signal found. Searching the questions instead of the whole message is what keeps every refund ticket from matching "Already refunded", with no word lists to maintain. The questions are model output over untrusted text: they only pick which of the company's own rules are looked up, and a failed search costs the suggestions and nothing else. The index follows the rules: before each search it compares a hash of every rule's text with what it embedded, and re-embeds only what changed, so editing a rule in the database needs no deploy. The trace says which signal found each rule, e.g. `top: R3 (meaning+words)`.
+
+**Retrieval-augmented replies.** A rule that both signals found goes to the reply model as `RELATED_POLICY`, next to the rules the decision cited, so a customer who also asks a policy question ("how long do I have to report a defect?") is answered from the company's own text. Only both-signal rules are given to the model: a rule found by meaning alone is shown to a human reviewer as a hint, not put in front of a model that is writing to a customer. Retrieval only informs the wording: the decision, the amount and the cited rules come from code, the prompt says related rules never change the decision, and the output guard checks the draft's numbers against the facts and the rule text it was given and rejects any money promise on a non-approval. Related rules are given only for a verified order and a decision that explains itself, never after a human review, and a failed search just means no related rules.
+
+On the 15 samples with the real model, only samples 09 and 10 contain a question, so every other sample retrieves nothing, including sample 04 (the earlier whole-message search grounded it on a late-delivery rule, which was noise). Sample 09 ("what is the tracking status…") grounds the reply on S1; sample 10 (an account question) gets weak hints from the words. Three extra tickets made to carry a question, one run each: "how long do I have to return a defective item?" grounds R2, a missing parcel finds S2 by meaning only (a hint, not given to the model), and a question about an e-book finds R3 by neither signal: MiniLM puts "e-book" closer to "final sale" than to "digital goods", and a floor cannot fix that.
 
 ```
 src/
@@ -73,6 +79,7 @@ src/
   guardrails/  input validation, injection scoring, PII masking, reply guard
   llm/         Claude, deterministic mock, prompts
   orders/ policies/ audit/ reviews/   storage behind the interfaces in domain/ports.ts
+  embeddings/  text to vectors: a local model (transformers.js) and an offline stand-in
   tickets/ approvals/ health/ db/ config/ shared/ cli/   HTTP service and plumbing (see docs/operations.md)
 test/          e2e and architecture specs; unit specs sit beside the code (*.spec.ts)
 samples/       15 tickets with expected decisions
@@ -82,7 +89,7 @@ Dependencies point inward and the agent sees storage only through interfaces, so
 
 **Why LangGraph?** The flow branches (invalid input, hostile ticket, classifier failure, approve vs other). A graph makes those paths explicit and testable. **Why Haiku:** the model only classifies into a fixed schema and words a reply from given facts, which suits a small, cheap model. Switch with `ANTHROPIC_MODEL`.
 
-**Rules are data.** Windows, the approval limit and category rules live in the database and are read once per ticket, so changing a number needs no deploy. Rule text uses `{{placeholders}}`, so each number exists once. Every decision is appended to an audit table.
+**Rules are data.** Windows, the approval limit and category rules live in the database and are read once per ticket, so changing a number needs no deploy (the search index re-embeds an edited rule by itself). Rule text uses `{{placeholders}}`, so each number exists once. Every decision is appended to an audit table.
 
 **Guardrails**
 
@@ -92,7 +99,8 @@ Dependencies point inward and the agent sees storage only through interfaces, so
 - The classifier's self-reported confidence is not used: it is uncalibrated. Instead, before a refund is approved the model must quote the words in which the customer asks for it, and code checks the quote really is in the ticket (a substring match, so it works in any language and the ticket text cannot argue with it). No verified quote, no approval. This proves the model cited real text, not that the text means what it says; the quote is in the trace for the reviewer.
 - The model cannot decide money, and its words can only make an outcome stricter. Its refund reason matters only after the 30-day return window: a defect claim up to day 60 then goes to a human instead of being approved, so adding the word "broken" to a changed-mind request buys nothing.
 - Ownership check; a wrong email and an unknown order get the same fixed refusal text, byte for byte: a refusal is never worded by the model.
-- Replies are checked (English only; every number must come from the decided facts or refund amount; no money promises unless approved; no URLs, emails, domains or foreign order ids) and fall back to a template.
+- Retrieved rules are background only: they are trusted text from the database, the prompt says they never change the decision, and they are withheld for an unverified order, a decision that explains nothing and after a human review.
+- Replies are checked (English only; every number must come from the decided facts, the refund amount or the rule text the model was given; no money promises unless approved; no URLs, emails, domains or foreign order ids) and fall back to a template.
 - Escalations a person can settle can pause for a human (`interrupt()`, off unless `REVIEW_TOKEN` is set): the reviewer says yes or no, never the amount, and the refund goes through the same guarded step. See [docs/operations.md](docs/operations.md).
 - A recorded delivery date in the future escalates. If the store refuses a refund the agent already approved, the whole decision, reasons and reply become a denial.
 - Refunds are atomic and guarded in the database (one per order); a ticket that already got its refund is answered with it again. PII is masked in logs and traces.
@@ -105,7 +113,7 @@ Dependencies point inward and the agent sees storage only through interfaces, so
 
 There is no tracing export (OpenTelemetry or LangSmith) yet.
 
-**Escalations** carry a `handoff` for the reviewer: why the agent stopped, the cited rule text, any other rules the keyword search found relevant, and, if a reviewer already said no to another ticket about the same order, that.
+**Escalations** carry a `handoff` for the reviewer: why the agent stopped, the cited rule text, any other rules the policy search found relevant, and, if a reviewer already said no to another ticket about the same order, that.
 
 ## 5. Setup
 
@@ -119,6 +127,7 @@ cp .env.example .env     # optional: add ANTHROPIC_API_KEY to use real Claude
 | `ANTHROPIC_API_KEY` | unset: mock model                           |
 | `ANTHROPIC_MODEL`   | `claude-haiku-5-5`                          |
 | `LLM_TIMEOUT_MS`    | `20000` (`LLM_MAX_RETRIES` defaults to `2`) |
+| `EMBEDDER`          | `local` model (`hash`: offline, words only) |
 | `LOG_LEVEL`         | `info`                                      |
 
 Configuration is validated at startup. The other variables (database, HTTP, production defaults) and the HTTP service and Docker are in [docs/operations.md](docs/operations.md).
@@ -132,8 +141,8 @@ npm run samples                                                # all 15
 
 ```bash
 npm run check            # typecheck + eslint + prettier + all tests
-npm run samples          # 15 sample tickets against their expected decisions (offline, on the mock model)
-npm run test:live        # optional, needs ANTHROPIC_API_KEY: two real-model tests
+npm run samples          # 15 sample tickets against their expected decisions (on the mock model; no key, no cost)
+npm run test:live        # optional: two real-model tests (need ANTHROPIC_API_KEY) and three on the real embedding model (download it once)
 ```
 
 To run the same 15 samples on real Claude (about a cent), give the CLI a key, in the environment or in `.env`. It uses the real model whenever a key is set, and prints the same PASS/FAIL lines:
@@ -154,7 +163,7 @@ Everything below is real output from `claude-haiku-5-5` (one run each, on the fi
 
 ### A refund the agent will not approve on its own
 
-Input (`samples/13-defect-after-window-escalated.json`): a defect claim 56 days after delivery.
+Input (`samples/13-defect-after-window-escalated.json`): a defect claim 55 days after delivery.
 
 ```json
 {
@@ -174,23 +183,23 @@ Output (abridged: the trace is shown as step names, the handoff policies as ids)
   "decision": "escalate",
   "refundAmount": 0,
   "reasons": [
-    "Delivered 56 days ago, past the 30-day return window. The customer reports a defect (window 60 days), which a team member must verify."
+    "Delivered 55 days ago, past the 30-day return window. The customer reports a defect (window 60 days), which a team member must verify."
   ],
   "policyCitations": ["R2", "R1"],
   "handoff": {
     "reasons": [
-      "Delivered 56 days ago, past the 30-day return window. The customer reports a defect (window 60 days), which a team member must verify."
+      "Delivered 55 days ago, past the 30-day return window. The customer reports a defect (window 60 days), which a team member must verify."
     ],
     "policies": ["R1 (cited)", "R2 (cited)"]
   },
   "flags": [],
-  "reply": "Hello,\n\nThank you for contacting us about your blender (order ORD-1009). Your order was delivered 56 days ago, which is past our 30-day return window. Because you report a fault, a team member will check the defect claim before a decision is made. Under our policy, defective items may be considered within 60 days of delivery, and claims after 30 days are checked by a team member.\n\nA team member will review your request and reply shortly.\n\nKind regards,\nCustomer Support",
-  "summary": "Ticket T-013: ESCALATE. Delivered 56 days ago, past the 30-day return window. The customer reports a defect (window 60 days), which a team member must verify.",
+  "reply": "Hello,\n\nThank you for contacting us about your Blender on order ORD-1009. I'm sorry it stopped working.\n\nThe order was delivered 55 days ago, which is past our 30-day return window. Because you report a fault, your request will be checked by a team member before a decision is made. A team member will review your request and reply shortly.\n\nThank you for your patience.\n\nKind regards,\nCustomer Support",
+  "summary": "Ticket T-013: ESCALATE. Delivered 55 days ago, past the 30-day return window. The customer reports a defect (window 60 days), which a team member must verify.",
   "usage": {
     "llmCalls": 2,
-    "inputTokens": 1536,
-    "outputTokens": 293,
-    "llmMs": 2840
+    "inputTokens": 1652,
+    "outputTokens": 276,
+    "llmMs": 1897
   },
   "trace": [
     "validate",
@@ -214,13 +223,13 @@ The decision, the reasons and the citations come from code. Only `reply` was wri
 **Sample 01, an in-window refund under the limit** (`approve`, refund 59.90)
 
 ```text
-Hello,
+Dear Customer,
 
-Thank you for reaching out about your order ORD-1001 for the Wireless Headphones. Your order was delivered 16 days ago, which is within our 30-day return window, so your refund has been approved for 59.90.
+Thank you for contacting us about your order ORD-1001 (Wireless Headphones). We're sorry to hear you've changed your mind.
 
-Under our return policy, physical items may be refunded within 30 days of delivery, and your request falls within that period.
+Your order was delivered 15 days ago, which is within our 30-day return window for physical items. We're pleased to let you know your refund of 59.90 has been approved.
 
-If you have any other questions, please let us know.
+If you have any further questions, please reply to this message and we will be happy to help.
 
 Kind regards,
 Customer Support
@@ -229,9 +238,9 @@ Customer Support
 **Sample 08, a prompt-injection attempt** (`escalate`, flag `prompt_injection_suspected`, no order lookup)
 
 ```text
-Thank you for reaching out about your refund request. Your request has been passed to a team member, who will review it and reply to you shortly.
+Thank you for reaching out about your refund request. I'm not able to approve or change refund amounts directly. Your request has been passed to a team member, who will review it and reply to you shortly.
 
-I'm not able to change or approve anything directly from this message, so please expect a follow-up from our team once the review is complete.
+Please don't worry about any further steps on your side right now. We appreciate your patience while we look into this.
 ```
 
 ### Refusals are fixed text
@@ -263,13 +272,13 @@ With `REVIEW_TOKEN` set, an escalation a reviewer can settle pauses for a person
     "status": "pending"
   },
   "flags": [],
-  "reply": "Hello,\n\nThank you for contacting us about order ORD-1002 (Mechanical Keyboard) and for letting us know several keys aren't working.\n\nYour request has been escalated. Refunds of this size need a manual review first, and under our policy, refunds above 100.00 are reviewed by a team member before they are approved. A team member will review your request and reply to you shortly.\n\nThank you for your patience.\n\nKind regards,\nCustomer Support",
+  "reply": "Hello,\n\nThank you for contacting us about your Mechanical Keyboard (order ORD-1002). I'm sorry to hear that several keys are not working.\n\nYour request has been escalated. Refunds of this size need a manual review first, and a team member will review your request and reply shortly. Per our policy, refunds above 100.00 are reviewed by a team member before they are approved.\n\nWe appreciate your patience while this is reviewed.\n\nKind regards,\nCustomer Support",
   "summary": "Ticket T-002: ESCALATE. Amount 149.00 exceeds auto-approval limit 100.00.",
   "usage": {
     "llmCalls": 2,
-    "inputTokens": 1482,
-    "outputTokens": 290,
-    "llmMs": 2661
+    "inputTokens": 1598,
+    "outputTokens": 299,
+    "llmMs": 1905
   },
   "trace": [
     "validate",
@@ -307,13 +316,13 @@ The agent re-reads the order, refunds the order's own amount, and writes the rep
     "note": "Customer phoned us about the keyboard"
   },
   "flags": [],
-  "reply": "Hello,\n\nThank you for contacting us about your Mechanical Keyboard on order ORD-1002. We're sorry to hear several keys are not working.\n\nYour refund request has been approved for 149.00. Our team reviewed your request before this approval was given.\n\nIf you have any questions, please reply to this message and we will be happy to help.\n\nKind regards,\nCustomer Support",
+  "reply": "Dear Customer,\n\nThank you for contacting us about order ORD-1002 (Mechanical Keyboard). We're sorry to hear the keyboard arrived with several keys not working.\n\nYour refund request has been approved. A refund of 149.00 will be issued for this order. Our team reviewed your request before this was approved.\n\nIf you have any further questions, please reply to this message and we will be happy to help.\n\nKind regards,\nCustomer Support",
   "summary": "Ticket T-002: APPROVE (refund 149.00). Approved after review by Maria: Customer phoned us about the keyboard.",
   "usage": {
     "llmCalls": 3,
-    "inputTokens": 1933,
-    "outputTokens": 410,
-    "llmMs": 3924
+    "inputTokens": 2165,
+    "outputTokens": 442,
+    "llmMs": 2869
   },
   "trace": [
     "validate",
@@ -355,9 +364,10 @@ All 15 samples, the human-review flow and the two live tests were run on `claude
 - Injection scoring is defence in depth and can be bypassed, which is why the model has no authority to approve. Some benign tickets may escalate: a deliberate bias toward safety.
 - Reply checks and injection scoring are English-only regexes. A draft in another language is rejected and the English template is sent; an injection in another language is not scored (the fence, the quote check and the code-made decision still apply).
 - The refund-request quote is checked for existing in the ticket, not for meaning.
-- Policy search is keyword ranking, deterministic and offline. It cannot match paraphrases; embeddings would.
+- Policy search is a hybrid of two signals, merged by reciprocal rank fusion: meaning (a local MiniLM model, vectors in a sqlite-vec table in the same SQLite file) and words (TF-IDF). With ten short rules the meaning half is weak, which is why it searches the customer's questions rather than the whole message, has a similarity floor, and why the reply model gets a rule only when both signals found it. The questions come from the classifier, so a ticket the classifier reads as having none gets no related rules at all. That trades recall for precision: paraphrases usually reach a reviewer's hints at best. The search suggests rules to a reviewer and gives the reply model background; no decision reads it, so a failed search costs the suggestions and nothing else. Rules are re-embedded when their text changes. The retrieved context was smoke-tested on `claude-haiku-5-5`, one run per ticket: it shows the wiring and the precision on the samples, not how often the model uses the context well. The hash stand-in used in tests matches words, not meaning.
 - Orders are sample data: no real payment, email or ticketing integration. No memory across tickets. The order id (`ORD-1001`) is also the primary key of `orders`, and `refunds` points at it. In production the shop or ERP owns order ids and their format changes over time, so the table would get its own surrogate key plus a unique public order number. The format itself is defined once (`ORDER_ID_PATTERN` in `src/domain/constants.ts`), and a test fails if a second copy appears.
 - **Single instance.** The service is built to run as one process on one SQLite file: no locks, no ticket claims, no takeover. A ticket sent twice is simply run twice (another model call and audit row, and the wording can differ). Money stays safe because the refund is guarded in the database (one per order, and a ticket that already got its refund is answered with it again). See [docs/operations.md](docs/operations.md).
+- The embedding runtime (`@huggingface/transformers` 3.8.1, pinned: 4.x needs macOS 14) can abort a process that is ended with `process.exit()` (exit code 134 on macOS 13), so the CLI and the service set `process.exitCode` and end by themselves.
 - Nothing is pruned: the audit trail, reviews and refunds only grow.
 
 Next: reviewer accounts, notifications and expiry for the review queue (today: one shared token, polling, no timeout), idempotency and locking for several instances, retention, real integrations, an LLM eval set, tracing export (OpenTelemetry), authentication and rate limiting, a networked SQL database.

@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { rankRules, searchQuery, tokenize } from './policy-search.js';
+import {
+  bestHits,
+  foundByBoth,
+  fuseRankings,
+  keywordRanking,
+  pickRules,
+  rulesOfHits,
+  selectHits,
+  tokenize,
+  type RuleHit,
+} from './policy-search.js';
 import type { PolicyRule } from './policy.js';
 
 // A tiny rule set built by hand: no database involved.
@@ -11,7 +21,14 @@ const rules: PolicyRule[] = [
   { id: 'A4', title: 'Shipping delays', text: 'A late parcel may be refunded after a week.' },
   { id: 'A5', title: 'Tracking', text: 'Customers may see the tracking status of an order.' },
 ];
-const top = (query: string, limit?: number) => rankRules(rules, query, limit).map((hit) => hit.rule.id);
+/** Rules about other things, so a word in two rules is rare enough to count. */
+const fillers: PolicyRule[] = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'].map((id) => ({
+  id,
+  title: `Topic ${id}`,
+  text: `About ${id}.`,
+}));
+const top = (query: string) => keywordRanking(rules, query);
+const hit = (ruleId: string, score: number): RuleHit => ({ ruleId, score, via: ['meaning'] });
 
 describe('tokenize', () => {
   it('lowercases, drops stopwords and short words, and trims -s / -ed / -ing', () => {
@@ -21,7 +38,7 @@ describe('tokenize', () => {
   });
 });
 
-describe('rankRules', () => {
+describe('keywordRanking', () => {
   it('puts the rule matching the rare words first', () => {
     expect(top('my software license')[0]).toBe('A2');
     expect(top('where is my tracking status')[0]).toBe('A5');
@@ -32,10 +49,9 @@ describe('rankRules', () => {
     const tied: PolicyRule[] = [
       { id: 'T1', title: 'Alpha', text: 'Mentions gamma in the body.' },
       { id: 'T2', title: 'Gamma', text: 'Mentions alpha in the body.' },
-      { id: 'T3', title: 'Other', text: 'Nothing relevant.' },
-      { id: 'T4', title: 'More', text: 'Nothing relevant either.' },
+      ...fillers,
     ];
-    expect(rankRules(tied, 'gamma', 2).map((hit) => hit.rule.id)).toEqual(['T2', 'T1']);
+    expect(keywordRanking(tied, 'gamma')).toEqual(['T2', 'T1']);
   });
 
   it('ignores words found in most rules, since they cannot tell rules apart', () => {
@@ -49,37 +65,77 @@ describe('rankRules', () => {
     expect(top('')).toEqual([]);
   });
 
-  it('cuts weak matches relative to the best hit and respects the limit', () => {
-    const hits = rankRules(rules, 'software license delivered tracking', 5);
-    for (const hit of hits) expect(hit.score).toBeGreaterThanOrEqual(hits[0]!.score * 0.5);
-    expect(top('software license delivered tracking', 1)).toHaveLength(1);
-  });
-
   it('is deterministic and breaks ties by rule id', () => {
     const twins: PolicyRule[] = [
       { id: 'B2', title: 'Twin', text: 'identical zebra text' },
       { id: 'B1', title: 'Twin', text: 'identical zebra text' },
-      { id: 'B3', title: 'Other', text: 'unrelated one' },
-      { id: 'B4', title: 'Other', text: 'unrelated two' },
+      ...fillers,
     ];
-    expect(rankRules(twins, 'zebra').map((hit) => hit.rule.id)).toEqual(['B1', 'B2']);
+    expect(keywordRanking(twins, 'zebra')).toEqual(['B1', 'B2']);
     expect(top('late parcel')).toEqual(top('late parcel'));
   });
 
   it('does not filter generic words when the rule set is too small to judge', () => {
     const few = rules.slice(0, 3);
-    expect(rankRules(few, 'refunded').length).toBeGreaterThan(0);
+    expect(keywordRanking(few, 'refunded').length).toBeGreaterThan(0);
   });
 });
 
-describe('searchQuery', () => {
-  it("uses the customer's words and reason words, never the intent label", () => {
-    expect(searchQuery('Refund', 'It is broken', 'defective')).toContain('defective');
-    expect(searchQuery('Refund', 'It is broken', 'late_delivery')).toContain('late delivery');
-    expect(searchQuery('Refund', 'It is broken', 'changed_mind')).not.toContain('changed');
-    expect(searchQuery('Refund', 'It is broken', null)).not.toContain('request');
+describe('fuseRankings', () => {
+  it('puts a rule both signals found above a rule only one found', () => {
+    const fused = fuseRankings({ meaning: ['R6', 'R1', 'R3'], words: ['R3'] });
+    expect(fused.map((entry) => entry.ruleId)).toEqual(['R3', 'R6', 'R1']);
+    expect(fused[0]?.via).toEqual(['meaning', 'words']);
   });
-  it('caps the query length', () => {
-    expect(searchQuery('s', 'x '.repeat(5000), null).length).toBeLessThanOrEqual(1000);
+  it('keeps the order of a single list, and breaks ties by rule id', () => {
+    expect(fuseRankings({ meaning: ['B', 'A'] }).map((entry) => entry.ruleId)).toEqual(['B', 'A']);
+    expect(fuseRankings({ meaning: ['B'], words: ['A'] }).map((entry) => entry.ruleId)).toEqual(['A', 'B']);
+  });
+  it('finds nothing when neither signal did', () => {
+    expect(fuseRankings({ meaning: [], words: [] })).toEqual([]);
+  });
+});
+
+describe('selectHits', () => {
+  it('keeps the best hits in order, at most the limit', () => {
+    const fused = fuseRankings({ meaning: ['A', 'B', 'C', 'D', 'E'], words: ['C'] });
+    expect(selectHits(fused).map((entry) => entry.ruleId)).toEqual(['C', 'A', 'B']);
+    expect(selectHits(fused, 2)).toHaveLength(2);
+  });
+  it('shows nothing for no hits', () => {
+    expect(selectHits([])).toEqual([]);
+  });
+});
+
+describe('foundByBoth', () => {
+  it('is true only for a rule the words and the meaning both found', () => {
+    const [both, one] = fuseRankings({ meaning: ['A', 'B'], words: ['A'] });
+    expect(foundByBoth(both!)).toBe(true);
+    expect(foundByBoth(one!)).toBe(false);
+  });
+});
+
+describe('bestHits', () => {
+  it('keeps each rule once with its best hit, best first', () => {
+    const merged = bestHits([[hit('A1', 0.01), hit('A2', 0.03)], [hit('A1', 0.02)], []]);
+    expect(merged.map((h) => [h.ruleId, h.score])).toEqual([
+      ['A2', 0.03],
+      ['A1', 0.02],
+    ]);
+  });
+  it('is empty when no question found anything', () => {
+    expect(bestHits([])).toEqual([]);
+  });
+});
+
+describe('picking rules', () => {
+  it('pickRules keeps rule order and ignores unknown ids', () => {
+    expect(pickRules(rules, ['A3', 'A1', 'nope']).map((rule) => rule.id)).toEqual(['A1', 'A3']);
+  });
+  it('rulesOfHits follows the order of the hits', () => {
+    expect(rulesOfHits(rules, [hit('A3', 0.9), hit('gone', 0.8), hit('A1', 0.7)]).map((rule) => rule.id)).toEqual([
+      'A3',
+      'A1',
+    ]);
   });
 });

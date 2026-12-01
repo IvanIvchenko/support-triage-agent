@@ -9,11 +9,16 @@ export interface ReplyContext {
   facts: string[];
   /** Text of the policy rules the decision cited (trusted, from the database). May be quoted, not extended. */
   policyNotes: string[];
+  /**
+   * Other rules the policy search retrieved for the customer's message (trusted, from the database). Background for
+   * a question the customer asked: never the reason for the decision, never a source of amounts or promises.
+   */
+  relatedPolicies: string[];
   refundAmount: number;
 }
 
-/** What the template needs: everything the model is given except the customer's own words, which it never uses. */
-export type TemplateContext = Omit<ReplyContext, 'ticket'>;
+/** What the template needs: what the decision says. The customer's words and retrieved rules are for the model only. */
+export type TemplateContext = Omit<ReplyContext, 'ticket' | 'relatedPolicies'>;
 
 /**
  * Deterministic reply. It is the offline reply of the mock model and, in production, the safe fallback

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { answered } from '../../../test/support/llm.js';
-import { fakeLlm, stateWith, ticket } from '../../../test/support/nodes.js';
+import { fakeLlm, snapshot, stateWith, ticket } from '../../../test/support/nodes.js';
+import type { ReplyContext } from '../../domain/index.js';
 import type { AgentState } from '../typedef.js';
 import { DraftReplyNode } from './draft-reply.node.js';
 
@@ -53,6 +54,49 @@ describe('DraftReplyNode', () => {
     expect(update.replyFlags).toEqual(['reply_llm_failed']);
     expect(update.reply).toBeTruthy();
     expect(JSON.stringify(update.trace)).not.toMatch(/boom|anna@/);
+  });
+
+  describe('retrieved rules (the RAG part)', () => {
+    const [r1, r2, r3] = snapshot.rules;
+    const withRetrieved = (patch: Partial<AgentState> = {}) =>
+      replyState({ lookup: 'found', citations: ['R1'], groundingPolicies: [r1!, r2!, r3!], ...patch });
+    const seenBy = async (
+      state: AgentState,
+      draftOver: (ctx: ReplyContext) => string = () => 'We cannot refund this.',
+    ) => {
+      const draftReply = vi.fn(async (ctx: ReplyContext) => answered(draftOver(ctx)));
+      const update = await new DraftReplyNode(fakeLlm({ draftReply })).execute(state);
+      return { context: draftReply.mock.calls[0]?.[0], update };
+    };
+
+    it('gives the model the rules the search found, except the ones the decision already cited', async () => {
+      const { context } = await seenBy(withRetrieved());
+      expect(context?.relatedPolicies.map((note) => note.slice(0, 2))).toEqual(['R2', 'R3']);
+    });
+
+    it('gives it nothing when no order was verified, or there is nothing to explain, or a person already answered', async () => {
+      for (const patch of [
+        { lookup: 'email_mismatch' as const },
+        { decision: 'info' as const },
+        { review: { status: 'denied' as const, reviewer: 'Maria' } },
+      ]) {
+        expect((await seenBy(withRetrieved(patch))).context?.relatedPolicies, JSON.stringify(patch)).toEqual([]);
+      }
+    });
+
+    it('lets a reply use a number from a retrieved rule, and still rejects one from nowhere', async () => {
+      const r2Number = /\d+/.exec(r2!.text)?.[0] ?? '';
+      const quoted = await seenBy(withRetrieved(), () => `We cannot refund this. Our rule says ${r2Number} days.`);
+      expect(r2Number).not.toBe('');
+      expect(quoted.update.replyFlags).toEqual([]);
+      const invented = await seenBy(withRetrieved(), () => 'We cannot refund this. Ask again in 17 days.');
+      expect(invented.update.replyFlags).toEqual(['reply_rejected_by_guard']);
+    });
+
+    it('does not let a retrieved rule turn a denial into a promise', async () => {
+      const { update } = await seenBy(withRetrieved(), () => 'Good news, we will refund you in full!');
+      expect(update.replyFlags).toEqual(['reply_rejected_by_guard']);
+    });
   });
 
   it('never calls the model for a refusal: it is fixed text', async () => {

@@ -7,7 +7,9 @@ import {
   DEFAULT_LLM_RETRY_BASE_MS,
   DEFAULT_LLM_TIMEOUT_MS,
   DEFAULT_MODEL,
+  DEFAULT_MODEL_CACHE_DIR,
   DEFAULT_PORT,
+  EMBEDDERS,
   LOG_LEVELS,
 } from './constants.js';
 
@@ -34,6 +36,11 @@ const environmentSchema = z.object({
   LLM_TIMEOUT_MS: fromEnv(z.coerce.number().int().positive().default(DEFAULT_LLM_TIMEOUT_MS)),
   LLM_MAX_RETRIES: fromEnv(z.coerce.number().int().min(0).default(DEFAULT_LLM_MAX_RETRIES)),
   LLM_RETRY_BASE_MS: fromEnv(z.coerce.number().int().min(0).default(DEFAULT_LLM_RETRY_BASE_MS)),
+
+  /** How the policy search turns text into vectors. `hash` needs no download but matches words, not meaning. */
+  EMBEDDER: fromEnv(z.enum(EMBEDDERS).default('local')),
+  /** Where the local model is kept after its first download. */
+  MODEL_CACHE_DIR: fromEnv(z.string().trim().default(DEFAULT_MODEL_CACHE_DIR)),
 
   /** The SQLite file. Unset means a default that depends on who is asking: in-memory for the CLI, a file for the service. */
   DATABASE_PATH: fromEnv(z.string().trim().optional()),

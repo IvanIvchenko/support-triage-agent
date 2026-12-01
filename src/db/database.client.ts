@@ -1,4 +1,5 @@
 import knex from 'knex';
+import { getLoadablePath } from 'sqlite-vec';
 
 import { SQLITE_BUSY_TIMEOUT_MS, SQLITE_MEMORY } from './constants.js';
 import { migrate } from './database.migrator.js';
@@ -12,6 +13,7 @@ function configureSqlite(connection: SqliteConnection, path: string): void {
   connection.pragma(`busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
   if (path !== SQLITE_MEMORY) connection.pragma('journal_mode = WAL'); // readers do not block the writer
   connection.pragma('foreign_keys = ON');
+  connection.loadExtension(getLoadablePath()); // sqlite-vec: the vector index of the policy rules
 }
 
 /** Create the handle. Nothing touches the database yet; `openDatabase` also migrates and seeds. */

@@ -15,6 +15,9 @@ export interface PolicyRule {
   text: string;
 }
 
+/** How a rule is shown to the reply model and quoted in a reply. */
+export const ruleNote = (rule: PolicyRule): string => `${rule.id} ${rule.title}: ${rule.text}`;
+
 export interface CategoryRule {
   verdict: 'deny' | 'escalate';
   ruleId: string;

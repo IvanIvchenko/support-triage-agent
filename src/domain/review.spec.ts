@@ -27,6 +27,7 @@ const classification: Classification = {
   urgency: 'normal',
   orderIdMentioned: null,
   refundRequestQuote: 'I want my money back',
+  questions: [],
 };
 const reviewable: ReviewInput = { decision: 'escalate', lookup: 'found', order, classification, flags: [] };
 

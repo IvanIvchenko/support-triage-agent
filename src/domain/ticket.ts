@@ -8,6 +8,8 @@ const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const withoutControlCharacters = (value: string) => !CONTROL_CHARACTERS.test(value);
 const NO_CONTROL_CHARACTERS = 'must not contain control characters';
 
+export const MAX_QUESTIONS = 3;
+
 /** Raw inbound ticket. Everything here is UNTRUSTED input. */
 export const ticketSchema = z.object({
   ticketId: z.string().regex(TICKET_ID_PATTERN, 'invalid ticketId'),
@@ -27,5 +29,7 @@ export const classificationSchema = z.object({
   orderIdMentioned: z.string().regex(ORDER_ID_PATTERN).nullable(),
   /** The customer's own words asking for money back, copied exactly from the ticket; null if they do not ask. */
   refundRequestQuote: z.string().max(500).nullable(),
+  /** What the customer asks besides getting their money back, one self-contained question each. Empty if nothing. */
+  questions: z.array(z.string().trim().min(1).max(200)).max(MAX_QUESTIONS),
 });
 export type Classification = z.infer<typeof classificationSchema>;

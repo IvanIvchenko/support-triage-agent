@@ -14,6 +14,7 @@ const ctx = (over: Partial<ReplyContext> = {}): ReplyContext => ({
   decision: 'deny',
   facts: ['Order ORD-1 (Lamp).', 'Delivered 95 days ago.'],
   policyNotes: ['R1 Return window: 30 days.'],
+  relatedPolicies: [],
   refundAmount: 0,
   ...over,
 });
@@ -66,6 +67,18 @@ describe('buildReplyMessage', () => {
     expect(message).toContain('- Order ORD-1 (Lamp).');
     expect(message).toContain('POLICY_EXCERPTS:\n- R1 Return window: 30 days.');
     expect(message.indexOf('POLICY_EXCERPTS')).toBeLessThan(message.indexOf('<untrusted'));
+  });
+
+  it('gives the retrieved rules their own section, after the cited ones, and says none when there are none', () => {
+    expect(buildReplyMessage(ctx())).toContain('RELATED_POLICY:\n- (none)');
+    const message = buildReplyMessage(ctx({ relatedPolicies: ['S2 Late delivery: a late parcel may be refunded.'] }));
+    expect(message).toContain('RELATED_POLICY:\n- S2 Late delivery: a late parcel may be refunded.');
+    expect(message.indexOf('POLICY_EXCERPTS')).toBeLessThan(message.indexOf('RELATED_POLICY'));
+    expect(message.indexOf('RELATED_POLICY')).toBeLessThan(message.indexOf('<untrusted'));
+  });
+
+  it('tells the model the related rules never change the decision', () => {
+    expect(REPLY_SYSTEM).toMatch(/RELATED_POLICY[\s\S]*never change the decision/);
   });
 
   it('names an amount only for an approval, so a model is never handed a "0.00" to repeat', () => {

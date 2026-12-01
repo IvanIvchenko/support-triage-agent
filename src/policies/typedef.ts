@@ -21,3 +21,13 @@ export interface RuleRow {
 }
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
+
+export interface IndexedRuleRow {
+  rule_id: string;
+  content_hash: string;
+}
+
+export interface NearestRow {
+  rule_id: string;
+  distance: number;
+}

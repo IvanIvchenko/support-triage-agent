@@ -65,6 +65,7 @@ const ALLOWED_LAYERS: Record<string, string[]> = {
   db: ['domain'],
   orders: ['domain', 'db', 'shared'],
   policies: ['domain', 'db', 'shared'],
+  embeddings: ['domain', 'config', 'shared'],
   audit: ['domain', 'db', 'shared'],
   reviews: ['domain', 'db', 'shared'],
   approvals: ['domain', 'shared'],
@@ -80,9 +81,10 @@ const ALLOWED_PACKAGES: Record<string, string[]> = {
   shared: ['pino', 'fastify', 'node:'],
   config: ['zod'],
   guardrails: [],
-  db: ['knex', 'zod', 'node:', '@langchain/langgraph', '@langchain/langgraph-checkpoint'],
+  db: ['knex', 'sqlite-vec', 'zod', 'node:', '@langchain/langgraph', '@langchain/langgraph-checkpoint'],
   orders: [],
-  policies: [],
+  policies: ['node:'],
+  embeddings: ['@huggingface/transformers'],
   audit: [],
   reviews: ['node:'],
   approvals: ['fastify', 'node:'],
@@ -151,6 +153,8 @@ describe('architecture: infrastructure stays where it belongs', () => {
     const users = (pkg: string) => [...new Set(all.filter((imp) => imp.spec === pkg).map((imp) => layerOf(imp.from)))];
     expect(users('knex').filter((layer) => !ENTRY_LAYERS.has(layer))).toEqual(['db']);
     expect(users('@anthropic-ai/sdk')).toEqual(['llm']);
+    expect(users('@huggingface/transformers')).toEqual(['embeddings']);
+    expect(users('sqlite-vec')).toEqual(['db']);
     expect(users('@langchain/langgraph').sort()).toEqual(['agent', 'db']);
     // In db/ only the checkpoint saver, which implements the library's storage interface, may touch it.
     const dbFiles = all

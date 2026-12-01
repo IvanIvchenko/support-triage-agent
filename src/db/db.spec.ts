@@ -141,6 +141,7 @@ describe('migrations', () => {
       '002-defect-claims-need-review',
       '003-pending-reviews',
       '004-quotable-policy-text',
+      '005-policy-rule-index',
     ]);
     await db.destroy();
   });

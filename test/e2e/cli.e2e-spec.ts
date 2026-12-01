@@ -9,12 +9,12 @@ const runCli = (...args: string[]) =>
   spawnSync(process.execPath, ['--import', 'tsx', CLI, ...args], {
     encoding: 'utf8',
     timeout: 30_000,
-    env: { ...process.env, ANTHROPIC_API_KEY: '', LOG_LEVEL: 'silent' },
+    env: { ...process.env, ANTHROPIC_API_KEY: '', EMBEDDER: 'hash', LOG_LEVEL: 'silent' },
   });
 
 describe('triage CLI', () => {
   it('prints the decision for one ticket and exits by itself', () => {
-    const run = runCli('--file', sample('01-refund-approved.json'));
+    const run = runCli('--file', sample('01-refund-approved.json'), '--now', '2026-11-04');
     expect(run.error).toBeUndefined(); // a hung process would have been killed by the timeout
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Ticket T-001: APPROVE');

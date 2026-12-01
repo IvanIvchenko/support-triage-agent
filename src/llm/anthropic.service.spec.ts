@@ -24,6 +24,7 @@ const goodClassification = {
   urgency: 'high',
   orderIdMentioned: 'ORD-1001',
   refundRequestQuote: 'I want my money back',
+  questions: [],
 };
 
 /** A service whose SDK client plays back `steps` in order: a value to return, or an error to throw. */
@@ -50,6 +51,7 @@ const replyContext: ReplyContext = {
   decision: 'deny',
   facts: ['Order ORD-1001 (Wireless Headphones).', 'Delivered 95 days ago.'],
   policyNotes: ['R1 Return window: within 30 days.'],
+  relatedPolicies: [],
   refundAmount: 0,
 };
 
@@ -200,7 +202,12 @@ describe('AnthropicLlmService', () => {
       await service.draftReply(replyContext);
 
       const request = (create.mock.calls[0] as unknown as [Record<string, unknown>])[0];
-      expect(request).toMatchObject({ model: 'claude-haiku-5-5', max_tokens: REPLY_MAX_TOKENS, system: REPLY_SYSTEM });
+      expect(request).toMatchObject({
+        model: 'claude-haiku-5-5',
+        max_tokens: REPLY_MAX_TOKENS,
+        thinking: { type: 'disabled' },
+        system: REPLY_SYSTEM,
+      });
       expect(request).not.toHaveProperty('tools'); // a free-text answer
       const content = (request.messages as { content: string }[])[0]!.content;
       expect(content).toContain('DECISION: deny');

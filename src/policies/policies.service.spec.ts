@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTestContainer } from '../../test/support/helpers.js';
-import { pickRules, rankRules } from '../domain/index.js';
+import { pickRules } from '../domain/index.js';
 
 describe('PoliciesService', () => {
   describe('loadSnapshot', () => {
@@ -28,7 +28,7 @@ describe('PoliciesService', () => {
       await container.database('policy_rules').where({ id: 'R4' }).update({ text: 'Gift cards are never refundable.' });
       const { config, rules } = await container.policies.loadSnapshot();
       expect(config.autoApproveLimit.amount).toBe(500);
-      expect(rankRules(rules, 'gift cards')[0]?.rule.id).toBe('R4');
+      expect(pickRules(rules, ['R4'])[0]?.text).toBe('Gift cards are never refundable.');
     });
 
     it('fails clearly when a required setting is missing', async () => {
@@ -38,18 +38,6 @@ describe('PoliciesService', () => {
         code: 'POLICY_SETTING_MISSING',
         message: expect.stringContaining('auto_approve_limit'),
       });
-    });
-  });
-
-  describe('searching the seed rules (golden queries)', () => {
-    const rulesPromise = createTestContainer()
-      .then((container) => container.policies.loadSnapshot())
-      .then((snapshot) => snapshot.rules);
-    const top = async (query: string) => rankRules(await rulesPromise, query).map((hit) => hit.rule.id);
-
-    it('finds the seeded rule a customer is asking about', async () => {
-      expect((await top('I bought a software license by mistake'))[0]).toBe('R3');
-      expect(await top('qwxz plugh')).toEqual([]);
     });
   });
 

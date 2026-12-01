@@ -41,6 +41,7 @@ export const classification: Classification = {
   urgency: 'normal',
   orderIdMentioned: null,
   refundRequestQuote: 'I changed my mind about the headphones.',
+  questions: [],
 };
 
 /** A state with nothing filled in yet, like the start of a run. */
@@ -53,6 +54,7 @@ export const blank = (): AgentState => ({
   order: undefined,
   lookup: 'skipped',
   relatedPolicies: [],
+  groundingPolicies: [],
   eligibility: undefined,
   decision: undefined,
   refundAmount: 0,

@@ -68,6 +68,9 @@ export class AnthropicLlmService implements LLM {
       {
         model: this.model,
         max_tokens: REPLY_MAX_TOKENS,
+        // A short reply needs no reasoning, and with it on the model can spend the whole token limit thinking and
+        // return no text at all (seen with Haiku 5.5 on a reply that had to answer a question).
+        thinking: { type: 'disabled' },
         system: REPLY_SYSTEM,
         messages: [{ role: 'user', content: buildReplyMessage(ctx) }],
       },

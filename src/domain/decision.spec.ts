@@ -9,6 +9,7 @@ const cls = (o: Partial<Classification> = {}): Classification => ({
   urgency: 'normal',
   orderIdMentioned: null,
   refundRequestQuote: 'I want my money back.',
+  questions: [],
   ...o,
 });
 const order: Order = {

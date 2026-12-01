@@ -10,3 +10,7 @@ export const DEFAULT_BODY_LIMIT_BYTES = 16 * 1024;
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export const DEFAULT_SERVER_DATABASE_PATH = 'data/store.db';
+
+/** `local` is a model running in this process; `hash` is the offline stand-in with no model. */
+export const EMBEDDERS = ['local', 'hash'] as const;
+export const DEFAULT_MODEL_CACHE_DIR = 'data/models';

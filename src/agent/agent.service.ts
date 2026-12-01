@@ -47,7 +47,7 @@ export class AgentService {
       load_policies: new LoadPoliciesNode(deps.policies),
       scan_injection: new ScanInjectionNode(),
       classify: new ClassifyNode(deps.llm),
-      gather: new GatherNode(deps.orders),
+      gather: new GatherNode(deps.orders, deps.policySearch),
       check_eligibility: new CheckEligibilityNode(deps.now),
       decide: new DecideNode(),
       execute_refund: new ExecuteRefundNode(deps.orders, deps.now),
@@ -69,6 +69,7 @@ export class AgentService {
       raw,
       lookup: 'skipped',
       relatedPolicies: [],
+      groundingPolicies: [],
       refundAmount: 0,
       reply: '',
     });

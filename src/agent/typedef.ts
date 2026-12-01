@@ -1,7 +1,7 @@
 import type { BaseCheckpointSaver } from '@langchain/langgraph';
 
 import type { State } from './agent.state.js';
-import type { AuditTrail, OrderTools, PolicyTools, ReviewStore } from '../domain/index.js';
+import type { AuditTrail, OrderTools, PolicySearch, PolicyTools, ReviewStore } from '../domain/index.js';
 import type { LLM } from '../llm/typedef.js';
 
 export type AgentState = typeof State.State;
@@ -12,6 +12,7 @@ export interface AgentDeps {
   llm: LLM;
   orders: OrderTools;
   policies: PolicyTools;
+  policySearch: PolicySearch;
   audit: AuditTrail;
   reviews: ReviewStore;
   /** Where a run that pauses for a person is saved. Only paused runs touch it. */

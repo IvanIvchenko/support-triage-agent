@@ -1,4 +1,5 @@
 import type { Order } from './order.js';
+import type { RuleHit } from './policy-search.js';
 import type { PolicyConfig, PolicyRule } from './policy.js';
 import type { Result } from './result.js';
 import type { NewReview, PriorDenial, ReviewAnswer, ReviewRecord, ReviewSummary } from './review.js';
@@ -30,9 +31,24 @@ export interface PolicySnapshot {
   rules: PolicyRule[];
 }
 
-/** Tools `searchPolicies` and `getPolicyRules` run over a snapshot; loading it is the only database call. */
+/** The policy as the agent reads it: one load per ticket, everything else works from that snapshot. */
 export interface PolicyTools {
   loadSnapshot(): Promise<PolicySnapshot>;
+}
+
+/** Turns text into vectors, so texts about the same thing end up close together. Slow: a model, local or remote. */
+export interface Embedder {
+  /** Identifies the model: vectors from different models are not comparable. */
+  readonly name: string;
+  embed(texts: readonly string[]): Promise<number[][]>;
+}
+
+/**
+ * Finds the rules a query is about, by meaning and by words, best first. It is given the current rules (from the
+ * snapshot), so the index can never answer from rule text that has since changed.
+ */
+export interface PolicySearch {
+  search(query: string, rules: readonly PolicyRule[]): Promise<RuleHit[]>;
 }
 
 /** Append-only record of every decision. */

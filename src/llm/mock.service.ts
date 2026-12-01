@@ -1,5 +1,6 @@
 import type { LLM, LlmCall } from './typedef.js';
 import {
+  MAX_QUESTIONS,
   ORDER_ID_PREFIX,
   templateReply,
   type Classification,
@@ -39,15 +40,18 @@ export class MockLlmService implements LLM {
               ? 'changed_mind'
               : 'other';
     const urgency = /urgent|asap|immediately/.test(text) ? 'high' : 'normal';
-    const asks = `${ticket.subject}\n${ticket.body}`
+    const sentences = `${ticket.subject}\n${ticket.body}`
       .split(/(?<=[.!?])\s+|\n+/)
-      .find((sentence) => /refund|money back|reimburs|return/i.test(sentence));
+      .map((sentence) => sentence.trim())
+      .filter(Boolean);
+    const asks = sentences.find((sentence) => /refund|money back|reimburs|return/i.test(sentence));
     const value: Classification = {
       intent,
       refundReason,
       urgency,
       orderIdMentioned,
       refundRequestQuote: asks?.trim().slice(0, 300) ?? null,
+      questions: sentences.filter((sentence) => sentence.endsWith('?')).slice(0, MAX_QUESTIONS),
     };
     return { value, usage: MOCK_USAGE };
   }

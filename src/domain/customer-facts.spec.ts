@@ -38,6 +38,7 @@ const classification: Classification = {
   urgency: 'normal',
   orderIdMentioned: null,
   refundRequestQuote: 'I want my money back.',
+  questions: [],
 };
 
 const decided = (

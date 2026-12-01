@@ -62,6 +62,7 @@ Validated at startup and read only through `ConfigService`.
 | `REQUIRE_LLM`                       | `true` in production, else `false`                         |
 | `SEED_SAMPLE_ORDERS`                | `false` in production, else `true`                         |
 | `REVIEW_TOKEN`                      | unset: no human review                                     |
+| `EMBEDDER`, `MODEL_CACHE_DIR`       | `local` (or `hash`: offline, words only), `data/models`    |
 | `LOG_LEVEL`                         | `info` (`debug` also logs reply drafts the guard rejected) |
 
 With `NODE_ENV=production` the service refuses to start without a key and does not seed demo orders.
@@ -77,10 +78,11 @@ docker run --rm -p 127.0.0.1:3000:3000 -v triage-data:/data \
 # offline demo instead: -e REQUIRE_LLM=false -e SEED_SAMPLE_ORDERS=true
 ```
 
-Publish the port on `127.0.0.1`: the service has no authentication. CI (`.github/workflows/ci.yml`) runs the checks and samples, the build and the Docker build. The workflow has never run on GitHub.
+The embedding model is cached in `/data/models` (the volume), so it is downloaded once; the first start needs network access for that, or set `EMBEDDER=hash`. Publish the port on `127.0.0.1`: the service has no authentication. CI (`.github/workflows/ci.yml`) runs the checks and samples, the build and the Docker build. The workflow has never run on GitHub.
 
 ## Limits
 
 - **Single instance.** One process per SQLite file: no startup locks, no ticket claims, no takeover of a review someone is answering. A ticket sent twice is simply run twice (another model call and audit row); the refund guard in the database (one refund per order, and a ticket that already got its refund is answered with it again) keeps the money safe. See the README.
 - SQLite's driver is synchronous, so a lock wait blocks the event loop and **two connections to one file inside one process can deadlock**. The pool is capped at one connection. The busy timeout and WAL mode are set so the CLI can read the file while the service runs.
+- The policy search runs the embedding model inside the service process: about 25 MB of model and a second or so of CPU on the first ticket after start (the service loads it at startup). A rule edited in the database is re-embedded by the next ticket that searches. An embedding failure removes the rule suggestions from reviewer handoffs and nothing else.
 - Nothing is pruned, and shutdown (`SIGINT`, `SIGTERM`) has no deadline: a hung request waits until the orchestrator kills the process.

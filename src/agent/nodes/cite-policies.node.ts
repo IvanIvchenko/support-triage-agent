@@ -1,4 +1,4 @@
-import { pickRules } from '../../domain/index.js';
+import { pickRules, ruleNote } from '../../domain/index.js';
 import { QUOTABLE_DECISIONS, STEP, TOOL } from '../constants.js';
 import { needs } from '../needs.util.js';
 import { step } from '../trace.util.js';
@@ -24,7 +24,7 @@ export class CitePoliciesNode implements AgentNode {
     const ids = [...new Set(state.citations)];
     const rules = pickRules(policies.rules, ids);
     return {
-      policyNotes: rules.map((rule) => `${rule.id} ${rule.title}: ${rule.text}`),
+      policyNotes: rules.map(ruleNote),
       trace: step(state, {
         step: STEP.CITE_POLICIES,
         tool: TOOL.GET_POLICY_RULES,
